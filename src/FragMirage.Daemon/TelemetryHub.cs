@@ -96,8 +96,15 @@ public sealed class TelemetryHub : ITelemetrySink, IAsyncDisposable
         }
     }
 
+    private int _disposed;
+
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         await _cts.CancelAsync().ConfigureAwait(false);
         _ingest.Writer.TryComplete();
 

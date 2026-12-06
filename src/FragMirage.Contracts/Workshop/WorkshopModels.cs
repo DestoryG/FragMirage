@@ -39,11 +39,11 @@ public sealed record WorkshopRuleEntry
 
     [JsonIgnore]
     public IReadOnlyList<string> EffectivePoolDependencies =>
-        PoolDependencies.Count > 0 ? PoolDependencies : Dependencies.Pools;
+        PoolDependencies is { Count: > 0 } ? PoolDependencies : (Dependencies?.Pools ?? []);
 
     [JsonIgnore]
     public IReadOnlyList<string> EffectiveGeositeDependencies =>
-        GeositeDependencies.Count > 0 ? GeositeDependencies : Dependencies.Geosites;
+        GeositeDependencies is { Count: > 0 } ? GeositeDependencies : (Dependencies?.Geosites ?? []);
 }
 
 public sealed record WorkshopPackEntry
@@ -57,7 +57,7 @@ public sealed record WorkshopPackEntry
 
     [JsonIgnore]
     public IReadOnlyList<string> EffectiveRuleIds =>
-        Rules.Count > 0 ? Rules : RuleIds;
+        Rules is { Count: > 0 } ? Rules : (RuleIds ?? []);
 }
 
 public sealed record WorkshopStateDocument
