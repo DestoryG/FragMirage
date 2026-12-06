@@ -10,7 +10,7 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg?style=flat-square)](LICENSE)
 [![.NET 8 LTS](https://img.shields.io/badge/.NET-8.0%20LTS-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![UI: Avalonia + FluentAvalonia](https://img.shields.io/badge/UI-Avalonia%2011%20%2B%20WinUI%203-0078D4?style=flat-square)](https://avaloniaui.net/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20(v1.1)-2ea44f?style=flat-square)]()
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20(WIP)-2ea44f?style=flat-square)]()
 [![Community Workshop](https://img.shields.io/badge/Workshop-Community%20Rules-f59e0b?style=flat-square)](https://github.com/DestoryG/FragMirage-Community-Rules)
 
 [核心特性](#-核心特性) • [方案对比](#-为什么造这个轮子) • [防 MITM 安全沙箱](#-安全设计mirage-四道防-mitm-硬闸门) • [架构概览](#-架构概览) • [构建与运行](#-构建与运行) • [创意工坊](#-社区创意工坊)
