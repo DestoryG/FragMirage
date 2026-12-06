@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FragMirage.EdgeOpt</RootNamespace>
+    <AssemblyName>FragMirage.EdgeOpt</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FragMirage.Contracts\FragMirage.Contracts.csproj" />
+  </ItemGroup>
+</Project>

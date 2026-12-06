@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:ws="using:FragMirage.Contracts.Workshop"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.WorkshopView"
+             x:DataType="vm:WorkshopViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <!-- Header Bar -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Text="{Binding [Workshop_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Margin="8,0,0,0" Classes="accent"
+              Content="{Binding [Workshop_UpdateAll], Source={x:Static loc:LocalizationService.Instance}}"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding UpdateAllCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Margin="8,0,0,0"
+              Content="{Binding [Workshop_RefreshIndex], Source={x:Static loc:LocalizationService.Instance}}"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding RefreshIndexCommand}" VerticalAlignment="Center" />
+    </Grid>
+
+    <ProgressBar Grid.Row="1" Margin="0,0,0,8" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+
+    <ui:InfoBar Grid.Row="2" Margin="0,0,0,8"
+                Severity="Error"
+                IsClosable="False"
+                IsOpen="{Binding HasError}"
+                Title="{Binding [Workshop_ErrorTitle], Source={x:Static loc:LocalizationService.Instance}}"
+                Message="{Binding ErrorMessage}" />
+
+    <ScrollViewer Grid.Row="3">
+      <StackPanel Spacing="14">
+        <!-- Recommended Starter Packs -->
+        <StackPanel Spacing="8" IsVisible="{Binding HasPacks}">
+          <TextBlock Text="{Binding [Workshop_PacksTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding Packs}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="ws:WorkshopPackViewDto">
+                <Border Width="290" Margin="0,0,12,12" Padding="14" CornerRadius="8"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <Border Grid.Column="1" Padding="6,2" CornerRadius="4" Background="#2838BDF8">
+                        <TextBlock FontSize="11">
+                          <Run Text="{Binding InstalledCount}" />
+                          <Run Text="/" />
+                          <Run Text="{Binding TotalCount}" />
+                        </TextBlock>
+                      </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding Description}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" MinHeight="32" />
+                    <Button HorizontalAlignment="Stretch" Classes="accent"
+                            Content="{Binding [Workshop_InstallPack], Source={x:Static loc:LocalizationService.Instance}}"
+                            Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).InstallPackCommand}"
+                            CommandParameter="{Binding Id}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Search + Engine + Tag Filters -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding [Workshop_RulesMarketTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBox Watermark="{Binding [Workshop_SearchWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+                     Text="{Binding SearchQuery}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
+              <Button Content="All" Padding="10,4" Command="{Binding SelectEngineFilterCommand}" CommandParameter="All" />
+              <Button Content="Frag" Padding="10,4" Command="{Binding SelectEngineFilterCommand}" CommandParameter="Frag" />
+              <Button Content="Mirage" Padding="10,4" Command="{Binding SelectEngineFilterCommand}" CommandParameter="Mirage" />
+            </StackPanel>
+          </Grid>
+
+          <ItemsControl ItemsSource="{Binding AvailableTags}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Content="{Binding}" Margin="0,0,6,6" Padding="10,4" CornerRadius="12"
+                        Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).SelectTagCommand}"
+                        CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Rules Market List -->
+        <ItemsControl ItemsSource="{Binding FilteredRules}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WorkshopRuleItemViewModel">
+              <Border Margin="0,0,0,10" Padding="14" CornerRadius="8"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Border Padding="6,2" CornerRadius="4" Background="#2838BDF8">
+                        <TextBlock Text="{Binding EngineText}" FontSize="11" FontFamily="Consolas" />
+                      </Border>
+                      <Border Padding="6,2" CornerRadius="4" Background="#28107C10" IsVisible="{Binding InstalledUpToDate}">
+                        <TextBlock Text="{Binding [Workshop_BadgeInstalled], Source={x:Static loc:LocalizationService.Instance}}" FontSize="11" />
+                      </Border>
+                      <Border Padding="6,2" CornerRadius="4" Background="#33FFB900" IsVisible="{Binding UpdateAvailable}">
+                        <TextBlock Text="{Binding [Workshop_BadgeUpdate], Source={x:Static loc:LocalizationService.Instance}}" FontSize="11" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Description}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                    <TextBlock FontSize="11" Opacity="0.65" FontFamily="Consolas">
+                      <Run Text="{Binding [Workshop_PoolDepLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                      <Run Text="{Binding PoolsDisplay}" />
+                    </TextBlock>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Classes="accent"
+                            IsVisible="{Binding NotInstalled}"
+                            Content="{Binding [Workshop_Install], Source={x:Static loc:LocalizationService.Instance}}"
+                            Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).InstallRuleCommand}"
+                            CommandParameter="{Binding Id}" />
+                    <Button Classes="accent"
+                            IsVisible="{Binding UpdateAvailable}"
+                            Content="{Binding [Workshop_Update], Source={x:Static loc:LocalizationService.Instance}}"
+                            Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).InstallRuleCommand}"
+                            CommandParameter="{Binding Id}" />
+                    <Button IsVisible="{Binding Installed}"
+                            Content="{Binding [Workshop_Uninstall], Source={x:Static loc:LocalizationService.Instance}}"
+                            Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).UninstallRuleCommand}"
+                            CommandParameter="{Binding Id}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

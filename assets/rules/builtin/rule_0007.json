@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0007",
+  "priority": 100,
+  "enabled": true,
+  "metadata": {
+    "title": "Pixiv Main & Fanbox",
+    "tags": ["acg", "pixiv", "cloudflare", "frag"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "www.pixiv.net",
+      "pixiv.net",
+      "accounts.pixiv.net",
+      "app-api.pixiv.net",
+      "oauth.secure.pixiv.net",
+      "sketch.pixiv.net",
+      "*.pixiv.net",
+      "www.fanbox.cc",
+      "api.fanbox.cc",
+      "*.fanbox.cc",
+      "booth.pm",
+      "*.booth.pm"
+    ],
+    "geositeCodes": ["pixiv"],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "clean_doh",
+    "poolKey": "pixiv_main_clean_doh",
+    "probeCname": "www.pixiv.net.cdn.cloudflare.net",
+    "staticFallbackIps": [
+      "104.18.42.239",
+      "172.64.145.17"
+    ]
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "manual",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": true
+    },
+    "mirageOptions": {
+      "action": "proxy",
+      "sniOverride": "",
+      "allowedCertDomains": ["*.pixiv.net", "pixiv.net", "*.fanbox.cc", "*.booth.pm"],
+      "verifyUpstreamCert": true
+    }
+  }
+}

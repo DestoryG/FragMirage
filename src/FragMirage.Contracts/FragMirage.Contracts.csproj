@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FragMirage.Contracts</RootNamespace>
+    <AssemblyName>FragMirage.Contracts</AssemblyName>
+  </PropertyGroup>
+</Project>

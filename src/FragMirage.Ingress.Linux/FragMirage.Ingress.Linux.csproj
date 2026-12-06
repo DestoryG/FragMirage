@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FragMirage.Ingress.Linux</RootNamespace>
+    <AssemblyName>FragMirage.Ingress.Linux</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FragMirage.Contracts\FragMirage.Contracts.csproj" />
+  </ItemGroup>
+</Project>

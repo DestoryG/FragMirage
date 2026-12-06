@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:ipc="using:FragMirage.Contracts.Ipc"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.SettingsDoctorView"
+             x:DataType="vm:SettingsDoctorViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding ActionFeedback}" FontSize="12" Opacity="0.8" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="{Binding [Settings_RunDoctor], Source={x:Static loc:LocalizationService.Instance}}" Classes="accent"
+                Command="{Binding RunDoctorCheckCommand}" VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- Language Selector (i18n) -->
+      <ui:SettingsExpander Header="{Binding [Settings_LanguageHeader], Source={x:Static loc:LocalizationService.Instance}}"
+                           Description="{Binding [Settings_LanguageDesc], Source={x:Static loc:LocalizationService.Instance}}">
+        <ui:SettingsExpander.Footer>
+          <ComboBox Width="240"
+                    ItemsSource="{Binding LanguageOptions}"
+                    SelectedItem="{Binding SelectedLanguage}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="loc:LanguageOption">
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </ui:SettingsExpander.Footer>
+      </ui:SettingsExpander>
+
+      <!-- Windows Service Control -->
+      <ui:SettingsExpander Header="{Binding [Settings_DaemonHeader], Source={x:Static loc:LocalizationService.Instance}}"
+                           Description="{Binding [Settings_DaemonDesc], Source={x:Static loc:LocalizationService.Instance}}">
+        <ui:SettingsExpander.Footer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding [Settings_InstallStart], Source={x:Static loc:LocalizationService.Instance}}" Classes="accent" Command="{Binding InstallAndStartServiceCommand}" />
+            <Button Content="{Binding [Settings_Start], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding StartServiceCommand}" />
+            <Button Content="{Binding [Settings_Stop], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding StopServiceCommand}" />
+            <Button Content="{Binding [Settings_Uninstall], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding UninstallServiceCommand}" />
+          </StackPanel>
+        </ui:SettingsExpander.Footer>
+      </ui:SettingsExpander>
+
+      <!-- Root CA Management -->
+      <ui:SettingsExpander Header="{Binding [Settings_RootCaHeader], Source={x:Static loc:LocalizationService.Instance}}"
+                           Description="{Binding [Settings_RootCaDesc], Source={x:Static loc:LocalizationService.Instance}}">
+        <ui:SettingsExpander.Footer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding [Settings_InstallCa], Source={x:Static loc:LocalizationService.Instance}}" Classes="accent" Command="{Binding InstallRootCaCommand}" />
+            <Button Content="{Binding [Settings_UninstallCa], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding UninstallRootCaCommand}" />
+          </StackPanel>
+        </ui:SettingsExpander.Footer>
+      </ui:SettingsExpander>
+
+      <!-- Network Preferences -->
+      <ui:SettingsExpander Header="{Binding [Settings_NetworkHeader], Source={x:Static loc:LocalizationService.Instance}}"
+                           Description="{Binding [Settings_NetworkDesc], Source={x:Static loc:LocalizationService.Instance}}"
+                           IsExpanded="True">
+        <ui:SettingsExpanderItem Content="{Binding [Settings_DaemonIpcPort], Source={x:Static loc:LocalizationService.Instance}}">
+          <ui:SettingsExpanderItem.Footer>
+            <NumericUpDown Value="{Binding DaemonIpcPort}" Minimum="1024" Maximum="65535" Width="140" />
+          </ui:SettingsExpanderItem.Footer>
+        </ui:SettingsExpanderItem>
+        <ui:SettingsExpanderItem Content="{Binding [Settings_LocalProxyPort], Source={x:Static loc:LocalizationService.Instance}}">
+          <ui:SettingsExpanderItem.Footer>
+            <NumericUpDown Value="{Binding LocalProxyPort}" Minimum="1024" Maximum="65535" Width="140" />
+          </ui:SettingsExpanderItem.Footer>
+        </ui:SettingsExpanderItem>
+        <ui:SettingsExpanderItem Content="{Binding [Settings_DohUpstream], Source={x:Static loc:LocalizationService.Instance}}">
+          <ui:SettingsExpanderItem.Footer>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox Text="{Binding DohUpstreamUrl}" Width="280" />
+              <Button Content="{Binding [Settings_DohBenchmarkBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                      Classes="accent"
+                      IsEnabled="{Binding !IsBenchmarkingDoh}"
+                      Command="{Binding BenchmarkDohCommand}" />
+            </StackPanel>
+          </ui:SettingsExpanderItem.Footer>
+        </ui:SettingsExpanderItem>
+        <ui:SettingsExpanderItem Content="{Binding [Settings_DohCustomAddLabel], Source={x:Static loc:LocalizationService.Instance}}">
+          <ui:SettingsExpanderItem.Footer>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox Text="{Binding CustomDohInput}"
+                       Watermark="https://example.com/dns-query"
+                       Width="280" />
+              <Button Content="{Binding [Settings_DohAddBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                      Command="{Binding AddCustomDohCommand}" />
+            </StackPanel>
+          </ui:SettingsExpanderItem.Footer>
+        </ui:SettingsExpanderItem>
+        <ui:SettingsExpanderItem>
+          <StackPanel Spacing="6">
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBenchmarkingDoh}" />
+            <TextBlock Text="{Binding DohBenchmarkStatus}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                       IsVisible="{Binding DohBenchmarkStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ItemsControl ItemsSource="{Binding DohEndpoints}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DohEndpointItem">
+                  <Border Padding="10,6" Margin="0,3" CornerRadius="6"
+                          BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                        <TextBlock Text="{Binding Url}" FontSize="11" FontFamily="Consolas" Opacity="0.7" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontFamily="Consolas" FontSize="12"
+                                 VerticalAlignment="Center" Margin="12,0" />
+                      <Button Grid.Column="2"
+                              Content="{Binding [Settings_DohUseBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                              Padding="8,3" Margin="0,0,6,0"
+                              IsEnabled="{Binding !IsActive}"
+                              Command="{Binding $parent[UserControl].((vm:SettingsDoctorViewModel)DataContext).SelectDohEndpointCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Grid.Column="3"
+                              Content="×"
+                              Padding="8,3"
+                              IsVisible="{Binding IsCustom}"
+                              Command="{Binding $parent[UserControl].((vm:SettingsDoctorViewModel)DataContext).RemoveCustomDohCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ui:SettingsExpanderItem>
+      </ui:SettingsExpander>
+
+      <!-- DNS Cache Flush & Emergency Rollback -->
+      <ui:SettingsExpander Header="{Binding [Settings_EmergencyHeader], Source={x:Static loc:LocalizationService.Instance}}"
+                           Description="{Binding [Settings_EmergencyDesc], Source={x:Static loc:LocalizationService.Instance}}">
+        <ui:SettingsExpander.Footer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding [Settings_FlushDnsBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                    Command="{Binding FlushDnsCacheCommand}" />
+            <Button Content="{Binding [Settings_EmergencyBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                    Command="{Binding EmergencyCleanupCommand}" />
+          </StackPanel>
+        </ui:SettingsExpander.Footer>
+      </ui:SettingsExpander>
+
+      <!-- Doctor Diagnostic Items -->
+      <Border Padding="16" CornerRadius="8"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding [Settings_DoctorTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding DoctorItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="ipc:DoctorCheckItemDto">
+                <Border Padding="10" Margin="0,4" CornerRadius="6"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <CheckBox Grid.Column="0" Margin="0,0,12,0" IsChecked="{Binding Passed, Mode=OneWay}" IsHitTestVisible="False" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Remediation}" FontSize="12" Opacity="0.65" TextWrapping="Wrap"
+                                 IsVisible="{Binding Remediation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

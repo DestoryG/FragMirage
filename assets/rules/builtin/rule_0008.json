@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0008",
+  "priority": 150,
+  "enabled": true,
+  "metadata": {
+    "title": "Pixiv Image CDN - pximg",
+    "tags": ["acg", "pixiv", "pximg", "clean_doh"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "pximg.net",
+      "i.pximg.net",
+      "s.pximg.net",
+      "imp.pximg.net",
+      "*.pximg.net"
+    ],
+    "geositeCodes": [],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "clean_doh",
+    "poolKey": "pixiv_pximg_clean_doh",
+    "probeCname": "i.pximg.net",
+    "staticFallbackIps": [
+      "210.140.92.140",
+      "210.140.92.145",
+      "210.140.131.145",
+      "210.140.131.147"
+    ]
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "manual",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": true
+    },
+    "mirageOptions": {
+      "action": "proxy",
+      "sniOverride": "",
+      "allowedCertDomains": ["*.pximg.net", "pximg.net"],
+      "verifyUpstreamCert": false
+    }
+  }
+}

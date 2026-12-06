@@ -1,0 +1,294 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:rules="using:FragMirage.Contracts.Rules"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.RulesView"
+             x:DataType="vm:RulesViewModel"
+             DragDrop.AllowDrop="True">
+  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,*">
+    <!-- Header & Action Bar -->
+    <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="{Binding [Rules_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Opacity="0.7" />
+      </StackPanel>
+      <Button Grid.Column="1" Margin="8,0,0,0" Classes="accent"
+              Content="{Binding [Rules_NewRule], Source={x:Static loc:LocalizationService.Instance}}"
+              Command="{Binding StartNewRuleCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Margin="8,0,0,0"
+              Content="{Binding [Rules_SyncBuiltin], Source={x:Static loc:LocalizationService.Instance}}"
+              Command="{Binding SyncBuiltinRulesCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="3" Margin="8,0,0,0"
+              Content="{Binding [Rules_Refresh], Source={x:Static loc:LocalizationService.Instance}}"
+              Command="{Binding RefreshRulesCommand}" VerticalAlignment="Center" />
+    </Grid>
+
+    <!-- Search + Tag Pills -->
+    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="8" Margin="0,0,0,8">
+      <TextBox Watermark="{Binding [Rules_SearchWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+               Text="{Binding SearchQuery}" />
+      <ItemsControl ItemsSource="{Binding AvailableTags}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Button Content="{Binding}"
+                    Margin="0,0,6,6"
+                    Padding="10,4"
+                    CornerRadius="12"
+                    Command="{Binding $parent[UserControl].((vm:RulesViewModel)DataContext).SelectTagCommand}"
+                    CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- Rules List -->
+    <ListBox Grid.Row="2" Grid.Column="0"
+             ItemsSource="{Binding FilteredRules}"
+             SelectedItem="{Binding SelectedRule}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="rules:RuleDocument">
+          <Border Padding="12" Margin="0,4" CornerRadius="6"
+                  Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding Metadata.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Border Padding="6,2" CornerRadius="4" Background="#2838BDF8"
+                          IsVisible="{Binding MutexGroup, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding MutexGroup}" FontSize="11" FontFamily="Consolas" />
+                  </Border>
+                </StackPanel>
+                <TextBlock FontSize="12" Opacity="0.75">
+                  <Run Text="{Binding [Rules_EngineLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                  <Run Text="{Binding Connection.Engine}" />
+                  <Run Text="{Binding [Rules_PriorityLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                  <Run Text="{Binding Priority}" />
+                  <Run Text="{Binding [Rules_QuicLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                  <Run Text="{Binding QuicPolicy}" />
+                </TextBlock>
+              </StackPanel>
+              <CheckBox Grid.Column="1" IsChecked="{Binding Enabled, Mode=OneWay}" IsHitTestVisible="False" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <!-- Graphical Rule Creator / Detail Editor Drawer -->
+    <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="1"
+            Width="400"
+            Margin="16,0,0,0"
+            IsVisible="{Binding IsDetailOpen}"
+            Padding="16"
+            CornerRadius="8"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+      <ScrollViewer>
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding EditorHeaderText}" FontSize="18" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="{Binding [Rules_Close], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding CloseDetailCommand}" />
+          </Grid>
+
+          <!-- Rule Risk Warning InfoBar -->
+          <ui:InfoBar Severity="Warning"
+                      IsOpen="{Binding HasRuleWarning}"
+                      IsClosable="False"
+                      Message="{Binding EditWarning}" />
+
+          <!-- Validation Error Banner -->
+          <Border Padding="10" CornerRadius="6" Background="#33E81123" IsVisible="{Binding HasValidationError}">
+            <TextBlock Text="{Binding ValidationError}" FontSize="12" TextWrapping="Wrap" />
+          </Border>
+
+          <!-- Quick Presets (shown when creating a new rule) -->
+          <StackPanel Spacing="6" IsVisible="{Binding IsCreatingNewRule}">
+            <TextBlock Text="{Binding [Rules_QuickTemplates], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <WrapPanel Orientation="Horizontal">
+              <Button Content="Cloudflare" Margin="0,0,6,6" Padding="8,4" Command="{Binding ApplyPresetCommand}" CommandParameter="Cloudflare" />
+              <Button Content="Fastly" Margin="0,0,6,6" Padding="8,4" Command="{Binding ApplyPresetCommand}" CommandParameter="Fastly" />
+              <Button Content="Akamai" Margin="0,0,6,6" Padding="8,4" Command="{Binding ApplyPresetCommand}" CommandParameter="Akamai" />
+              <Button Content="CloudFront" Margin="0,0,6,6" Padding="8,4" Command="{Binding ApplyPresetCommand}" CommandParameter="CloudFront" />
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- Rule ID & Title -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_RuleId], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Text="{Binding EditId}" IsReadOnly="{Binding !IsCreatingNewRule}" FontFamily="Consolas" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_RuleTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_RuleTitleWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditTitle}" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_Tags], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_TagsWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditTagsText}" />
+          </StackPanel>
+
+          <!-- Import Domains from Geosite -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding [Rules_GeositeImportLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <AutoCompleteBox Grid.Column="0"
+                               ItemsSource="{Binding PopularGeositeCodes}"
+                               Text="{Binding GeositeImportCode, Mode=TwoWay}"
+                               Watermark="{Binding [Rules_GeositeImportWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+                               FilterMode="ContainsOrdinal"
+                               MinimumPrefixLength="0" />
+              <Button Grid.Column="2"
+                      Content="{Binding [Rules_GeositeImportBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                      IsEnabled="{Binding !IsImportingGeosite}"
+                      Command="{Binding ImportGeositeDomainsCommand}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding QuickGeositeChips}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Button Content="{Binding}"
+                          Margin="0,0,6,4"
+                          Padding="8,2"
+                          FontSize="11"
+                          CornerRadius="10"
+                          Command="{Binding $parent[UserControl].((vm:RulesViewModel)DataContext).ImportGeositeDomainsCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsImportingGeosite}" />
+            <TextBlock Text="{Binding GeositeImportStatus}"
+                       IsVisible="{Binding HasGeositeImportStatus}"
+                       FontSize="11"
+                       Opacity="0.8"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- Match Domains, GeositeCodes & Processes -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_Domains], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_DomainsWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+                     Text="{Binding EditDomainsText}"
+                     AcceptsReturn="True"
+                     MinHeight="72"
+                     MaxHeight="120"
+                     TextWrapping="Wrap"
+                     FontFamily="Consolas" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_GeositeCodes], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_GeositeCodesWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+                     Text="{Binding EditGeositeCodesText}"
+                     FontFamily="Consolas" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_Processes], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_ProcessesWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditProcessesText}" />
+          </StackPanel>
+
+          <!-- Enabled & Priority -->
+          <Grid ColumnDefinitions="*,12,*">
+            <CheckBox Grid.Column="0" Content="{Binding [Rules_RuleEnabled], Source={x:Static loc:LocalizationService.Instance}}" IsChecked="{Binding EditEnabled}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Spacing="2">
+              <TextBlock Text="{Binding [Rules_Priority], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+              <NumericUpDown Value="{Binding EditPriority}" Minimum="0" Maximum="9999" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Connection Engine -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_ConnectionEngine], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding EditEngine}" />
+          </StackPanel>
+
+          <!-- Frag Options Section -->
+          <StackPanel Spacing="8" IsVisible="{Binding IsFragSelected}">
+            <TextBlock Text="{Binding [Rules_FragSection], Source={x:Static loc:LocalizationService.Instance}}" FontWeight="SemiBold" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding [Rules_FragStrategyLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+              <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding FragStrategyChoices}" SelectedItem="{Binding SelectedFragStrategyChoice}" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding IsL4FragSelected}">
+              <TextBlock Text="{Binding [Rules_FakePacketModeLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+              <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding FakePacketModeChoices}" SelectedItem="{Binding SelectedFakePacketModeChoice}" />
+            </StackPanel>
+            <CheckBox Content="{Binding [Rules_FallbackToMirage], Source={x:Static loc:LocalizationService.Instance}}" IsChecked="{Binding EditFallbackToMirage}" />
+
+            <Button Content="{Binding [Rules_AutoTuneBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                    Classes="accent"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding CanResetExisting}"
+                    IsEnabled="{Binding !IsAutoTuning}"
+                    Command="{Binding AutoTuneSelectedRuleCommand}" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsAutoTuning}" />
+            <TextBlock Text="{Binding AutoTuneStatusMessage}" FontSize="12" TextWrapping="Wrap" Opacity="0.85" />
+          </StackPanel>
+
+          <!-- Mirage Options Section -->
+          <StackPanel Spacing="8" IsVisible="{Binding IsMirageSelected}">
+            <TextBlock Text="{Binding [Rules_MirageSection], Source={x:Static loc:LocalizationService.Instance}}" FontWeight="SemiBold" />
+            <TextBox Watermark="{Binding [Rules_SniWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditSniOverride}" />
+            <TextBlock Text="{Binding [Rules_AllowedCertDomains], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <TextBox Watermark="{Binding [Rules_AllowedCertDomainsWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditAllowedCertDomainsText}" />
+            <CheckBox Content="{Binding [Rules_VerifyUpstreamCert], Source={x:Static loc:LocalizationService.Instance}}" IsChecked="{Binding EditVerifyUpstreamCert}" />
+          </StackPanel>
+
+          <!-- QUIC & EdgeOpt -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Rules_QuicPolicy], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding QuicPolicyChoices}" SelectedItem="{Binding SelectedQuicPolicyChoice}" />
+          </StackPanel>
+
+          <CheckBox Content="{Binding [Rules_EnableEdgeOpt], Source={x:Static loc:LocalizationService.Instance}}" IsChecked="{Binding EditIpOptEnabled}" />
+
+          <StackPanel Spacing="6" IsVisible="{Binding EditIpOptEnabled}">
+            <TextBlock Text="{Binding [Rules_IpOptProvider], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding IpOptProviderChoices}" SelectedItem="{Binding SelectedIpOptProviderChoice}" />
+            <TextBlock Text="{Binding SelectedIpOptProviderHint}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
+
+            <StackPanel Spacing="4" IsVisible="{Binding ShowPoolKeyField}">
+              <TextBlock Text="{Binding [Rules_PoolKeyLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding AvailablePoolKeys}"
+                        SelectedItem="{Binding EditPoolKey}"
+                        PlaceholderText="{Binding [Rules_PoolKeyWatermark], Source={x:Static loc:LocalizationService.Instance}}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding ShowProbeDomainField}">
+              <TextBlock Text="{Binding [Rules_ProbeCname], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+              <TextBox Watermark="{Binding [Rules_ProbeCnameWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditProbeCname}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding ShowStaticIpsField}">
+              <TextBlock Text="{Binding StaticIpsFieldLabel}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+              <TextBox Watermark="{Binding [Rules_StaticFallbackIpsWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding EditStaticFallbackIpsText}" />
+            </StackPanel>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,8,*" Margin="0,8,0,0">
+            <Button Grid.Column="0" Content="{Binding SaveButtonText}" Classes="accent" HorizontalAlignment="Stretch" Command="{Binding SaveSelectedRuleCommand}" />
+            <Button Grid.Column="2" Content="{Binding [Rules_ResetDefault], Source={x:Static loc:LocalizationService.Instance}}"
+                    IsVisible="{Binding CanResetExisting}"
+                    HorizontalAlignment="Stretch" Command="{Binding ResetSelectedRuleCommand}" />
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

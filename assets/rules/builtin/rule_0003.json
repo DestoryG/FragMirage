@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0003",
+  "priority": 100,
+  "enabled": true,
+  "metadata": {
+    "title": "Discord App, Media & Gateway (Cloudflare Anycast)",
+    "tags": ["chat", "discord", "cloudflare"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "discord.com",
+      "*.discord.com",
+      "discordapp.com",
+      "*.discordapp.com",
+      "discord.gg",
+      "gateway.discord.gg",
+      "cdn.discordapp.com",
+      "media.discordapp.net",
+      "images-ext-1.discordapp.net",
+      "images-ext-2.discordapp.net",
+      "status.discord.com",
+      "ptb.discord.com",
+      "canary.discord.com"
+    ],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "cidr_anycast",
+    "poolKey": "cloudflare_anycast_edge",
+    "probeCname": "discord.com",
+    "staticFallbackIps": []
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "auto_tuned",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": true
+    },
+    "mirageOptions": {
+      "sniOverride": "",
+      "allowedCertDomains": ["discord.com", "*.discord.com", "*.discordapp.com", "*.discordapp.net"],
+      "verifyUpstreamCert": true
+    }
+  }
+}

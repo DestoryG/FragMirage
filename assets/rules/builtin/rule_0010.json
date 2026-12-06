@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0010",
+  "priority": 120,
+  "enabled": true,
+  "metadata": {
+    "title": "Hentai@Home Gallery Nodes",
+    "tags": ["acg", "ehentai", "hath", "frag"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "*.hath.network"
+    ],
+    "geositeCodes": [],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": false,
+    "provider": "none",
+    "poolKey": "",
+    "staticFallbackIps": []
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "manual",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": false
+    },
+    "mirageOptions": {
+      "action": "proxy",
+      "sniOverride": "",
+      "allowedCertDomains": [],
+      "verifyUpstreamCert": true
+    }
+  }
+}

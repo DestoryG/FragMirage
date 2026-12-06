@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:vm="using:FragMirage.App.ViewModels"
+        xmlns:views="using:FragMirage.App.Views"
+        xmlns:loc="using:FragMirage.App.Services"
+        x:Class="FragMirage.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="FragMirage"
+        Icon="avares://FragMirage.App/Assets/logo.ico"
+        Width="1120"
+        Height="740"
+        MinWidth="900"
+        MinHeight="620"
+        TransparencyLevelHint="Mica, AcrylicBlur, Blur"
+        Background="Transparent"
+        ExtendClientAreaToDecorationsHint="True">
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+      <views:DashboardView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:RulesViewModel}">
+      <views:RulesView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:WorkshopViewModel}">
+      <views:WorkshopView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:EdgeOptViewModel}">
+      <views:EdgeOptView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TelemetryViewModel}">
+      <views:TelemetryView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SettingsDoctorViewModel}">
+      <views:SettingsDoctorView />
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <DockPanel Margin="0,30,0,0">
+    <!-- Top InfoBar when Daemon service is unreachable -->
+    <ui:InfoBar DockPanel.Dock="Top"
+                Margin="16,4,16,8"
+                Severity="Warning"
+                Title="{Binding [Banner_DaemonOfflineTitle], Source={x:Static loc:LocalizationService.Instance}}"
+                Message="{Binding DaemonBannerMessage}"
+                IsOpen="{Binding IsDaemonDisconnected}"
+                IsClosable="False">
+      <ui:InfoBar.ActionButton>
+        <Button Content="{Binding [Banner_InstallAndStart], Source={x:Static loc:LocalizationService.Instance}}"
+                Command="{Binding InstallAndStartDaemonCommand}" />
+      </ui:InfoBar.ActionButton>
+    </ui:InfoBar>
+
+    <ui:NavigationView x:Name="NavView"
+                       IsSettingsVisible="False"
+                       PaneDisplayMode="Left"
+                       OpenPaneLength="220"
+                       SelectionChanged="OnNavigationSelectionChanged">
+      <ui:NavigationView.PaneHeader>
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,12,0" VerticalAlignment="Center">
+          <Border CornerRadius="6" ClipToBounds="True" Width="28" Height="28" VerticalAlignment="Center">
+            <Image Source="avares://FragMirage.App/Assets/logo.png"
+                   Width="28" Height="28"
+                   Stretch="UniformToFill"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="FragMirage" FontSize="15" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding [App_Subtitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="11" Opacity="0.65" />
+          </StackPanel>
+        </StackPanel>
+      </ui:NavigationView.PaneHeader>
+
+      <ui:NavigationView.MenuItems>
+        <ui:NavigationViewItem Content="{Binding [Nav_Dashboard], Source={x:Static loc:LocalizationService.Instance}}" Tag="Dashboard" IsSelected="True">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="Home" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="{Binding [Nav_Rules], Source={x:Static loc:LocalizationService.Instance}}" Tag="Rules">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="Library" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="{Binding [Nav_Workshop], Source={x:Static loc:LocalizationService.Instance}}" Tag="Workshop">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="AllApps" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="{Binding [Nav_EdgeOpt], Source={x:Static loc:LocalizationService.Instance}}" Tag="EdgeOpt">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="Globe" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="{Binding [Nav_Telemetry], Source={x:Static loc:LocalizationService.Instance}}" Tag="Telemetry">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="List" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+      </ui:NavigationView.MenuItems>
+
+      <ui:NavigationView.FooterMenuItems>
+        <ui:NavigationViewItem Content="{Binding [Nav_SettingsDoctor], Source={x:Static loc:LocalizationService.Instance}}" Tag="SettingsDoctor">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="Settings" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+      </ui:NavigationView.FooterMenuItems>
+
+      <ContentControl Content="{Binding CurrentPage}" Margin="20,12,20,20" />
+    </ui:NavigationView>
+  </DockPanel>
+</Window>

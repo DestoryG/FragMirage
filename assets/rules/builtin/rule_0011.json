@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0011",
+  "priority": 100,
+  "enabled": true,
+  "metadata": {
+    "title": "E-Hentai & EHGT Assets",
+    "tags": ["acg", "ehentai", "cloudflare", "frag"],
+    "author": "builtin",
+    "updatedAt": "2026-12-06T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "e-hentai.org",
+      "forums.e-hentai.org",
+      "api.e-hentai.org",
+      "*.e-hentai.org",
+      "ehgt.org",
+      "ul.ehgt.org",
+      "s.ehgt.org",
+      "*.ehgt.org"
+    ],
+    "geositeCodes": [],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "clean_doh",
+    "poolKey": "ehentai_clean_doh",
+    "probeCname": "e-hentai.org",
+    "staticFallbackIps": [
+      "172.66.140.62",
+      "172.66.132.196"
+    ]
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "manual",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": false
+    },
+    "mirageOptions": {
+      "action": "proxy",
+      "sniOverride": "",
+      "allowedCertDomains": [
+        "e-hentai.org",
+        "*.e-hentai.org",
+        "ehgt.org",
+        "*.ehgt.org"
+      ],
+      "verifyUpstreamCert": true
+    }
+  }
+}

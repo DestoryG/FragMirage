@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FragMirage.Engine.Mirage</RootNamespace>
+    <AssemblyName>FragMirage.Engine.Mirage</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Yarp.ReverseProxy" Version="2.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FragMirage.Contracts\FragMirage.Contracts.csproj" />
+    <ProjectReference Include="..\FragMirage.Engine.Frag\FragMirage.Engine.Frag.csproj" />
+  </ItemGroup>
+</Project>

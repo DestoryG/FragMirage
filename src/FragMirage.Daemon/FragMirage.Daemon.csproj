@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RollForward>Major</RollForward>
+    <RootNamespace>FragMirage.Daemon</RootNamespace>
+    <AssemblyName>FragMirage.Daemon</AssemblyName>
+    <ApplicationIcon>..\FragMirage.App\Assets\logo.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\rules\builtin\rule_*.json"
+             Link="rules\builtin\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\pools\*.json"
+             Link="pools\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FragMirage.Contracts\FragMirage.Contracts.csproj" />
+    <ProjectReference Include="..\FragMirage.Rules\FragMirage.Rules.csproj" />
+    <ProjectReference Include="..\FragMirage.EdgeOpt\FragMirage.EdgeOpt.csproj" />
+    <ProjectReference Include="..\FragMirage.Engine.Frag\FragMirage.Engine.Frag.csproj" />
+    <ProjectReference Include="..\FragMirage.Engine.Mirage\FragMirage.Engine.Mirage.csproj" />
+    <ProjectReference Include="..\FragMirage.Ingress\FragMirage.Ingress.csproj" />
+    <ProjectReference Include="..\FragMirage.Ingress.Windows\FragMirage.Ingress.Windows.csproj" />
+    <ProjectReference Include="..\FragMirage.Ingress.Linux\FragMirage.Ingress.Linux.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:ipc="using:FragMirage.Contracts.Ipc"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.EdgeOptView"
+             x:DataType="vm:EdgeOptViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="{Binding [EdgeOpt_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Opacity="0.75" />
+      </StackPanel>
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="{Binding [EdgeOpt_AddCustomPool], Source={x:Static loc:LocalizationService.Instance}}"
+              Command="{Binding ToggleAddPoolPanelCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Margin="8,0,0,0" Content="{Binding [EdgeOpt_RetestAll], Source={x:Static loc:LocalizationService.Instance}}" Classes="accent"
+              IsEnabled="{Binding !IsRefreshing}"
+              Command="{Binding RetestAllPoolsCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="3" Margin="8,0,0,0" Content="{Binding [EdgeOpt_Refresh], Source={x:Static loc:LocalizationService.Instance}}"
+              Command="{Binding RefreshPoolsListCommand}" VerticalAlignment="Center" />
+    </Grid>
+
+    <ProgressBar Grid.Row="1" Margin="0,0,0,8" IsIndeterminate="True" IsVisible="{Binding IsRefreshing}" />
+
+    <!-- Collapsible Add Custom IP Pool Card -->
+    <Border Grid.Row="2" Margin="0,0,0,12" Padding="16" CornerRadius="8"
+            IsVisible="{Binding IsAddPoolOpen}"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="1">
+      <StackPanel Spacing="10">
+        <TextBlock Text="{Binding [EdgeOpt_CreatePoolTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding AddPoolError}" Foreground="#D13438" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasAddPoolError}" />
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding [EdgeOpt_NewPoolKeyLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+          <TextBox Watermark="{Binding [EdgeOpt_NewPoolKeyWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding NewPoolKey}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding [EdgeOpt_NewPoolIpsLabel], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+          <TextBox AcceptsReturn="True" Height="80" Watermark="{Binding [EdgeOpt_NewPoolIpsWatermark], Source={x:Static loc:LocalizationService.Instance}}" Text="{Binding NewPoolIpsText}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Content="{Binding [EdgeOpt_Cancel], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding ToggleAddPoolPanelCommand}" />
+          <Button Content="{Binding [EdgeOpt_SaveAndProbe], Source={x:Static loc:LocalizationService.Instance}}" Classes="accent"
+                  IsEnabled="{Binding !IsRefreshing}" Command="{Binding CreateCustomPoolCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Row="3">
+      <ItemsControl ItemsSource="{Binding Pools}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="ipc:EdgePoolStatus">
+            <Border Margin="0,0,0,12" Padding="16" CornerRadius="8"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding PoolKey}" FontSize="16" FontWeight="SemiBold" FontFamily="Consolas" />
+                    <TextBlock FontSize="12" Opacity="0.75">
+                      <Run Text="{Binding [EdgeOpt_ProviderLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                      <Run Text="{Binding Provider}" />
+                      <Run Text="{Binding [EdgeOpt_BestIpLabel], Source={x:Static loc:LocalizationService.Instance}}" />
+                      <Run Text="{Binding ActiveBestIp}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="{Binding [EdgeOpt_RetestPool], Source={x:Static loc:LocalizationService.Instance}}"
+                          Command="{Binding $parent[UserControl].((vm:EdgeOptViewModel)DataContext).RetestPoolCommand}"
+                          CommandParameter="{Binding PoolKey}" />
+                </Grid>
+
+                <!-- Ranked Endpoint Leaderboard -->
+                <ItemsControl ItemsSource="{Binding TopEndpoints}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ipc:EdgeEndpointScore">
+                      <Grid ColumnDefinitions="160,100,100,*" Margin="0,2">
+                        <TextBlock Grid.Column="0" Text="{Binding IpAddress}" FontFamily="Consolas" />
+                        <TextBlock Grid.Column="1">
+                          <Run Text="RTT: " />
+                          <Run Text="{Binding RttMs}" />
+                          <Run Text="ms" />
+                        </TextBlock>
+                        <TextBlock Grid.Column="2">
+                          <Run Text="TTFB: " />
+                          <Run Text="{Binding TtfbMs}" />
+                          <Run Text="ms" />
+                        </TextBlock>
+                        <TextBlock Grid.Column="3" Opacity="0.8">
+                          <Run Text="Score: " />
+                          <Run Text="{Binding Score}" />
+                        </TextBlock>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

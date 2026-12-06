@@ -1,0 +1,27 @@
+# Build & publish outputs
+bin/
+obj/
+dist/
+*.user
+*.suo
+*.cache
+.vs/
+.idea/
+TestResults/
+
+# Secrets, private keys, and local certificates
+*.pfx
+*.key
+*_private.pem
+*.p12
+
+# External reference repos, offline tools, and local scratch artifacts
+raw_refs/
+tools/FragMirage.RuleMigrator/
+ARCHITECTURE_S302_SUPPLEMENT.md
+workshop_public.pem
+S302_rules.ini
+*.ini
+goodbyedpi/
+zapret/
+FragMirage-Community-Rules/

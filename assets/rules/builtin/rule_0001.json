@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0001",
+  "priority": 100,
+  "enabled": true,
+  "metadata": {
+    "title": "Steam Community & Store (Akamai Shared)",
+    "tags": ["gaming", "steam", "akamai"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "steamcommunity.com",
+      "*.steamcommunity.com",
+      "store.steampowered.com",
+      "api.steampowered.com",
+      "login.steampowered.com",
+      "checkout.steampowered.com",
+      "help.steampowered.com",
+      "steamcommunity-a.akamaihd.net"
+    ],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "geodns_ecs",
+    "poolKey": "akamai_steam_edge",
+    "probeCname": "steamcommunity-a.akamaihd.net",
+    "staticFallbackIps": [
+      "23.48.5.25",
+      "23.60.96.159",
+      "23.204.80.234",
+      "23.32.238.243"
+    ]
+  },
+  "connection": {
+    "engine": "mirage",
+    "fragOptions": {
+      "mode": "auto_tuned",
+      "lockedStrategy": "L3_TcpDisorderSni",
+      "fakePacketMode": "badsum",
+      "fallbackToMirage": true
+    },
+    "mirageOptions": {
+      "sniOverride": "",
+      "allowedCertDomains": [
+        "*.steamcommunity.com",
+        "steamcommunity.com",
+        "store.steampowered.com",
+        "a248.e.akamai.net",
+        "*.akamaihd.net",
+        "*.akamaized.net"
+      ],
+      "verifyUpstreamCert": true
+    }
+  }
+}

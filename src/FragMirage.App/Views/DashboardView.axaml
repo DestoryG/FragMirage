@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <TextBlock Text="{Binding [Dashboard_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+
+      <!-- Hero Master Switch Card -->
+      <Border Padding="20" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" CornerRadius="10" ClipToBounds="True" Width="48" Height="48" Margin="0,0,16,0" VerticalAlignment="Center">
+            <Image Source="avares://FragMirage.App/Assets/logo.png"
+                   Width="48" Height="48"
+                   Stretch="UniformToFill"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{Binding [Dashboard_HeroTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding StatusBannerText}" Opacity="0.75" />
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  VerticalAlignment="Center"
+                  Classes="accent"
+                  Padding="24,10"
+                  IsEnabled="{Binding IsDaemonConnected}"
+                  Command="{Binding ToggleEngineCommand}"
+                  Content="{Binding EngineActionText}" />
+        </Grid>
+      </Border>
+
+      <!-- Transparent Kernel Interception Mode Info -->
+      <Border Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding [Dashboard_ModeWinDivert], Source={x:Static loc:LocalizationService.Instance}}" FontSize="15" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding [Dashboard_ModeWinDivertDesc], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <!-- Live Engine Stats -->
+      <Grid ColumnDefinitions="*,12,*,12,*,12,*">
+        <Border Grid.Column="0" Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Dashboard_TotalEvents], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{Binding TotalHits}" FontSize="24" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Dashboard_FragHits], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{Binding FragHits}" FontSize="24" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="4" Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Dashboard_MirageHits], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{Binding MirageHits}" FontSize="24" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="6" Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding [Dashboard_Uptime], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{Binding UptimeDisplay}" FontSize="24" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Quick Environment Health Indicators -->
+      <Border Padding="16" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding [Dashboard_EnvHealth], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <TextBlock Text="{Binding [Dashboard_IpcDaemon], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+              <TextBlock Text="{Binding DaemonHealthText}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="2">
+              <TextBlock Text="{Binding [Dashboard_LocalRootCa], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+              <TextBlock Text="{Binding RootCaHealthText}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Grid.Column="4" Spacing="2">
+              <TextBlock Text="{Binding [Dashboard_ActiveRules], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.7" />
+              <TextBlock FontWeight="SemiBold">
+                <Run Text="{Binding EnabledRuleCount}" />
+                <Run Text=" / " />
+                <Run Text="{Binding LoadedRuleCount}" />
+                <Run Text="{Binding [Dashboard_EnabledSuffix], Source={x:Static loc:LocalizationService.Instance}}" />
+              </TextBlock>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

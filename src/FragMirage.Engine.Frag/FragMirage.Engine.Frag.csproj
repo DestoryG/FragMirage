@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FragMirage.Engine.Frag</RootNamespace>
+    <AssemblyName>FragMirage.Engine.Frag</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FragMirage.Contracts\FragMirage.Contracts.csproj" />
+  </ItemGroup>
+</Project>

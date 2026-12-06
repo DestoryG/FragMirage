@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0009",
+  "priority": 100,
+  "enabled": true,
+  "metadata": {
+    "title": "ExHentai Core",
+    "tags": ["acg", "exhentai", "cloudflare", "frag"],
+    "author": "builtin",
+    "updatedAt": "2026-12-06T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "exhentai.org",
+      "s.exhentai.org",
+      "forums.exhentai.org",
+      "*.exhentai.org"
+    ],
+    "geositeCodes": [],
+    "processes": []
+  },
+  "quicPolicy": "reject_icmp",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "clean_doh",
+    "poolKey": "exhentai_clean_doh",
+    "probeCname": "exhentai.org",
+    "staticFallbackIps": [
+      "104.21.56.202",
+      "172.67.187.219"
+    ]
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "manual",
+      "lockedStrategy": "L4_FakePacketDisorder",
+      "fakePacketMode": "auto_ttl",
+      "fallbackToMirage": false
+    },
+    "mirageOptions": {
+      "action": "proxy",
+      "sniOverride": "",
+      "allowedCertDomains": [
+        "e-hentai.org",
+        "*.e-hentai.org",
+        "exhentai.org",
+        "*.exhentai.org",
+        "ehgt.org",
+        "*.ehgt.org"
+      ],
+      "verifyUpstreamCert": true
+    }
+  }
+}

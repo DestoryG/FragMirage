@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.TelemetryView"
+             x:DataType="vm:TelemetryViewModel">
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="{Binding [Telemetry_Title], Source={x:Static loc:LocalizationService.Instance}}" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding [Telemetry_Subtitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Opacity="0.75" />
+      </StackPanel>
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Margin="8,0,0,0" Content="{Binding [Telemetry_Clear], Source={x:Static loc:LocalizationService.Instance}}" Command="{Binding ClearLogsCommand}" VerticalAlignment="Center" />
+    </Grid>
+
+    <TextBox Grid.Row="1" Margin="0,0,0,12"
+             Watermark="{Binding [Telemetry_FilterWatermark], Source={x:Static loc:LocalizationService.Instance}}"
+             Text="{Binding FilterText}" />
+
+    <ListBox Grid.Row="2" ItemsSource="{Binding VisibleRows}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:TelemetryRow">
+          <Grid ColumnDefinitions="95,120,210,*,90" Margin="0,2">
+            <TextBlock Grid.Column="0" Margin="0,0,8,0" Text="{Binding TimeText}" FontFamily="Consolas" FontSize="12" Opacity="0.7" />
+            <TextBlock Grid.Column="1" Margin="0,0,8,0" Text="{Binding KindText}" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="2" Margin="0,0,8,0" Text="{Binding DomainText}" FontFamily="Consolas" FontSize="12" />
+            <TextBlock Grid.Column="3" Margin="0,0,8,0" Text="{Binding SummaryText}" FontFamily="Consolas" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="4" Text="{Binding RuleIdText}" FontFamily="Consolas" FontSize="12" Opacity="0.75" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </Grid>
+</UserControl>

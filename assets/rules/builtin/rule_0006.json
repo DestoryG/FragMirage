@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "rule_0006",
+  "priority": 90,
+  "enabled": true,
+  "metadata": {
+    "title": "Steam Static Assets & Akamai Edge CDN (Akamai GeoDNS)",
+    "tags": ["gaming", "steam", "cdn", "akamai"],
+    "author": "builtin",
+    "updatedAt": "2026-12-05T00:00:00Z"
+  },
+  "match": {
+    "domains": [
+      "*.steamstatic.com",
+      "store.akamai.steamstatic.com",
+      "shared.akamai.steamstatic.com",
+      "community.akamai.steamstatic.com",
+      "cdn.akamai.steamstatic.com",
+      "avatars.akamai.steamstatic.com",
+      "clan.akamai.steamstatic.com",
+      "*.steamcontent.com",
+      "*.akamaihd.net"
+    ],
+    "processes": []
+  },
+  "quicPolicy": "pass",
+  "ipOptimization": {
+    "enabled": true,
+    "provider": "geodns_ecs",
+    "poolKey": "akamai_steam_edge",
+    "probeCname": "shared.akamai.steamstatic.com",
+    "staticFallbackIps": []
+  },
+  "connection": {
+    "engine": "frag",
+    "fragOptions": {
+      "mode": "auto_tuned",
+      "lockedStrategy": "L2_TcpSplitSni",
+      "fakePacketMode": "badsum",
+      "fallbackToMirage": false
+    },
+    "mirageOptions": {
+      "sniOverride": "",
+      "allowedCertDomains": ["*.steamstatic.com", "*.steamcontent.com", "*.akamaihd.net", "a248.e.akamai.net", "*.akamaized.net"],
+      "verifyUpstreamCert": true
+    }
+  }
+}
