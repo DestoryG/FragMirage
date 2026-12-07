@@ -400,9 +400,7 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
         var repoRoot = FindCommunityRulesRepoRoot();
         var ruleIds = new[]
         {
-            "rule_steam_store",
             "rule_steam_store_unlock",
-            "rule_steam_community",
             "rule_steam_community_unlock"
         };
 
@@ -477,7 +475,7 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
             FragMirageJsonContext.Default.WorkshopPackEntry);
         Assert.NotNull(packDoc);
         Assert.Equal("pack_steam_suite", packDoc!.Id);
-        Assert.Equal(4, packDoc.EffectiveRuleIds.Count);
+        Assert.Equal(2, packDoc.EffectiveRuleIds.Count);
 
         var indexDoc = new WorkshopIndexDocument
         {
@@ -529,25 +527,18 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
 
         var installResult = await manager.InstallAsync(new WorkshopInstallRequestDto { PackId = "pack_steam_suite" });
         Assert.True(installResult.Success, installResult.ErrorMessage);
-        Assert.Equal(4, installResult.InstalledRuleIds.Count);
+        Assert.Equal(2, installResult.InstalledRuleIds.Count);
         Assert.Contains("akamai_steam_edge", installResult.InstalledPoolKeys);
         Assert.Equal(CdnVendor.Akamai, edgeOpt.GetPoolVendor("akamai_steam_edge"));
 
-        // Standard rules enabled by default, unlock variants disabled by default in matching MutexGroups
-        var storeRule = rulesManager.GetRuleById("rule_steam_store")!;
         var storeUnlockRule = rulesManager.GetRuleById("rule_steam_store_unlock")!;
-        var commRule = rulesManager.GetRuleById("rule_steam_community")!;
         var commUnlockRule = rulesManager.GetRuleById("rule_steam_community_unlock")!;
 
-        Assert.True(storeRule.Enabled);
-        Assert.False(storeUnlockRule.Enabled);
-        Assert.Equal("steam_store", storeRule.MutexGroup);
+        Assert.True(storeUnlockRule.Enabled);
         Assert.Equal("steam_store", storeUnlockRule.MutexGroup);
         Assert.NotEmpty(storeUnlockRule.Connection.MirageOptions.PathTransforms);
 
-        Assert.True(commRule.Enabled);
-        Assert.False(commUnlockRule.Enabled);
-        Assert.Equal("steam_community", commRule.MutexGroup);
+        Assert.True(commUnlockRule.Enabled);
         Assert.Equal("steam_community", commUnlockRule.MutexGroup);
         Assert.NotEmpty(commUnlockRule.Connection.MirageOptions.PathTransforms);
     }
@@ -588,21 +579,9 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
         {
             new RuleDocument
             {
-                Id = "rule_steam_store",
-                Priority = 100,
-                Enabled = true,
-                MutexGroup = "steam_store",
-                Metadata = new RuleMetadata { Title = "Steam Store (Standard)", Author = "community" },
-                Dependencies = new RuleDependencies { Pools = ["akamai_steam_edge"] },
-                Match = new RuleMatch { Domains = ["store.steampowered.com"] },
-                IpOptimization = new IpOptimizationConfig { Enabled = true, Provider = IpOptimizationProvider.GeoDnsEcs, PoolKey = "akamai_steam_edge" },
-                Connection = new ConnectionConfig { Engine = ConnectionEngine.Mirage, MirageOptions = new MirageOptions { CertPolicy = UpstreamCertPolicy.VendorSharedEdgeCert } }
-            },
-            new RuleDocument
-            {
                 Id = "rule_steam_store_unlock",
                 Priority = 100,
-                Enabled = false,
+                Enabled = true,
                 MutexGroup = "steam_store",
                 Metadata = new RuleMetadata { Title = "Steam Store (Unlock)", Author = "community" },
                 Dependencies = new RuleDependencies { Pools = ["akamai_steam_edge"] },
@@ -630,21 +609,9 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
             },
             new RuleDocument
             {
-                Id = "rule_steam_community",
-                Priority = 100,
-                Enabled = true,
-                MutexGroup = "steam_community",
-                Metadata = new RuleMetadata { Title = "Steam Community (Standard)", Author = "community" },
-                Dependencies = new RuleDependencies { Pools = ["akamai_steam_edge"] },
-                Match = new RuleMatch { Domains = ["steamcommunity.com"] },
-                IpOptimization = new IpOptimizationConfig { Enabled = true, Provider = IpOptimizationProvider.GeoDnsEcs, PoolKey = "akamai_steam_edge" },
-                Connection = new ConnectionConfig { Engine = ConnectionEngine.Mirage, MirageOptions = new MirageOptions { CertPolicy = UpstreamCertPolicy.VendorSharedEdgeCert } }
-            },
-            new RuleDocument
-            {
                 Id = "rule_steam_community_unlock",
                 Priority = 100,
-                Enabled = false,
+                Enabled = true,
                 MutexGroup = "steam_community",
                 Metadata = new RuleMetadata { Title = "Steam Community (Unlock)", Author = "community" },
                 Dependencies = new RuleDependencies { Pools = ["akamai_steam_edge"] },

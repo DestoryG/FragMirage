@@ -294,8 +294,8 @@ public sealed class RulesManagerMergeTests : IDisposable
         });
 
         var snapshot = await manager.ReloadAsync();
-        Assert.Equal(12, snapshot.Rules.Count);
-        Assert.Equal(12, snapshot.EnabledRuleCount);
+        Assert.Equal(5, snapshot.Rules.Count);
+        Assert.Equal(5, snapshot.EnabledRuleCount);
 
         Assert.True(manager.TryMatchDomain("steamcommunity.com", out var steam));
         Assert.Equal("rule_0001", steam.Id);
@@ -306,35 +306,12 @@ public sealed class RulesManagerMergeTests : IDisposable
         Assert.True(manager.TryMatchDomain("gateway.discord.com", out var discord));
         Assert.Equal("rule_0003", discord.Id);
 
-        Assert.True(manager.TryMatchDomain("d1234.cloudfront.net", out var cloudfront));
-        Assert.Equal("rule_0004", cloudfront.Id);
+        Assert.True(manager.TryMatchDomain("registry.npmjs.org", out var npm));
+        Assert.Equal("rule_0005", npm.Id);
+        Assert.Equal(ConnectionEngine.Frag, npm.Connection.Engine);
 
-        Assert.True(manager.TryMatchDomain("www.twitch.tv", out var twitch));
-        Assert.Equal("rule_0012", twitch.Id);
-        Assert.Equal(ConnectionEngine.Mirage, twitch.Connection.Engine);
-
-        Assert.True(manager.TryMatchDomain("www.pixiv.net", out var pixiv));
-        Assert.Equal("rule_0007", pixiv.Id);
-        Assert.Equal(ConnectionEngine.Frag, pixiv.Connection.Engine);
-
-        Assert.True(manager.TryMatchDomain("i.pximg.net", out var pximg));
-        Assert.Equal("rule_0008", pximg.Id);
-        Assert.Equal(IpOptimizationProvider.CleanDoh, pximg.IpOptimization.Provider);
-        Assert.True(pximg.Priority > pixiv.Priority);
-
-        Assert.True(manager.TryMatchDomain("exhentai.org", out var exhentai));
-        Assert.Equal("rule_0009", exhentai.Id);
-        Assert.Equal(ConnectionEngine.Frag, exhentai.Connection.Engine);
-        Assert.False(exhentai.Connection.FragOptions.FallbackToMirage);
-
-        Assert.True(manager.TryMatchDomain("e-hentai.org", out var ehentai));
-        Assert.Equal("rule_0011", ehentai.Id);
-        Assert.Equal(ConnectionEngine.Frag, ehentai.Connection.Engine);
-
-        Assert.True(manager.TryMatchDomain("abc.hath.network", out var hath));
-        Assert.Equal("rule_0010", hath.Id);
-        Assert.False(hath.IpOptimization.Enabled);
-        Assert.Equal(ConnectionEngine.Frag, hath.Connection.Engine);
+        Assert.True(manager.TryMatchDomain("shared.akamai.steamstatic.com", out var steamStatic));
+        Assert.Equal("rule_0006", steamStatic.Id);
     }
 
     [Fact]
