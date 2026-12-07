@@ -111,7 +111,7 @@
         </ui:NavigationViewItem>
         <ui:NavigationViewItem Content="{Binding [Nav_About], Source={x:Static loc:LocalizationService.Instance}}" Tag="About">
           <ui:NavigationViewItem.IconSource>
-            <ui:SymbolIconSource Symbol="Important" />
+            <ui:PathIconSource Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 1,1 4,12A8,8 0 0,1 12,4M11,10V17H13V10H11M11,7V9H13V7H11Z" />
           </ui:NavigationViewItem.IconSource>
         </ui:NavigationViewItem>
       </ui:NavigationView.FooterMenuItems>
