@@ -596,28 +596,27 @@ public sealed class WorkshopAndAntiMitmTests : IDisposable
         var rCivitai = await manager.InstallAsync(new WorkshopInstallRequestDto { RuleId = "rule_civitai" });
         Assert.True(rCivitai.Success, rCivitai.ErrorMessage);
 
+        var rPixiv = await manager.InstallAsync(new WorkshopInstallRequestDto { RuleId = "rule_pixiv_main" });
+        Assert.True(rPixiv.Success, rPixiv.ErrorMessage);
+
         var rPack = await manager.InstallAsync(new WorkshopInstallRequestDto { PackId = "pack_ehentai_suite" });
         Assert.True(rPack.Success, rPack.ErrorMessage);
         Assert.Equal(4, rPack.InstalledRuleIds.Count);
 
-        // Verify cloudflare_anycast_edge RefCount == 3 (rule_civitai + rule_ehentai_front + rule_exhentai)
+        // Verify cloudflare_anycast_edge RefCount == 2 (rule_civitai + rule_pixiv_main)
         var stateJson = await File.ReadAllBytesAsync(Path.Combine(wsRoot, "state.json"));
         var state = JsonSerializer.Deserialize(stateJson, FragMirageJsonContext.Default.WorkshopStateDocument)!;
-        Assert.Equal(3, state.InstalledPools["cloudflare_anycast_edge"].RefCount);
+        Assert.Equal(2, state.InstalledPools["cloudflare_anycast_edge"].RefCount);
         Assert.Equal(1, state.InstalledPools["fastly_slice_d"].RefCount);
 
-        // Uninstall sequentially: RefCount 3 -> 2 -> 1 -> 0 (GC triggers only at 0)
+        // Uninstall sequentially: RefCount 2 -> 1 -> 0 (GC triggers only at 0)
         var u1 = await manager.UninstallRuleAsync("rule_civitai");
         Assert.True(u1.Success);
         Assert.Empty(u1.RemovedPoolKeys);
 
-        var u2 = await manager.UninstallRuleAsync("rule_ehentai_front");
+        var u2 = await manager.UninstallRuleAsync("rule_pixiv_main");
         Assert.True(u2.Success);
-        Assert.Empty(u2.RemovedPoolKeys);
-
-        var u3 = await manager.UninstallRuleAsync("rule_exhentai");
-        Assert.True(u3.Success);
-        Assert.Contains("cloudflare_anycast_edge", u3.RemovedPoolKeys);
+        Assert.Contains("cloudflare_anycast_edge", u2.RemovedPoolKeys);
         Assert.Null(edgeOpt.GetBestIp("cloudflare_anycast_edge"));
 
         // Verify ProtectedLocalPoolDirectories prevents GC deletion of pre-existing local pools
