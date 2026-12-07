@@ -49,7 +49,7 @@ public sealed record DaemonStatusDto
     public int ActiveConnections { get; init; }
     public bool RootCaInstalled { get; init; }
     public long UptimeSeconds { get; init; }
-    public string Version { get; init; } = "1.0.2";
+    public string Version { get; init; } = "1.0.3";
     public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.UtcNow;
 }
 
