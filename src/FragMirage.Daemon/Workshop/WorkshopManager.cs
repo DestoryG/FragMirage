@@ -458,6 +458,7 @@ public sealed class WorkshopManager : IWorkshopManager
         // 3. Reload rules snapshot (user overrides in rules/user/ automatically remain on top!)
         await _ruleEngine.ReloadAsync(cancellationToken).ConfigureAwait(false);
         var activeRules = _ruleEngine.GetAllRules();
+        _edgeOptimizer.SyncPoolsFromRules(activeRules);
 
         // 4. Recompute accurate reference counts & GC any orphaned pools from updated rules
         var removedPools = RecomputePoolRefCountsAndGc(activeRules);
