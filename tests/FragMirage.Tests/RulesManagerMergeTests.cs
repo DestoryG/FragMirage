@@ -294,8 +294,8 @@ public sealed class RulesManagerMergeTests : IDisposable
         });
 
         var snapshot = await manager.ReloadAsync();
-        Assert.Equal(11, snapshot.Rules.Count);
-        Assert.Equal(11, snapshot.EnabledRuleCount);
+        Assert.Equal(12, snapshot.Rules.Count);
+        Assert.Equal(12, snapshot.EnabledRuleCount);
 
         Assert.True(manager.TryMatchDomain("steamcommunity.com", out var steam));
         Assert.Equal("rule_0001", steam.Id);
@@ -308,6 +308,10 @@ public sealed class RulesManagerMergeTests : IDisposable
 
         Assert.True(manager.TryMatchDomain("d1234.cloudfront.net", out var cloudfront));
         Assert.Equal("rule_0004", cloudfront.Id);
+
+        Assert.True(manager.TryMatchDomain("www.twitch.tv", out var twitch));
+        Assert.Equal("rule_0012", twitch.Id);
+        Assert.Equal(ConnectionEngine.Mirage, twitch.Connection.Engine);
 
         Assert.True(manager.TryMatchDomain("www.pixiv.net", out var pixiv));
         Assert.Equal("rule_0007", pixiv.Id);

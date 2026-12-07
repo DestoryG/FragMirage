@@ -4,42 +4,44 @@
   "priority": 90,
   "enabled": true,
   "metadata": {
-    "title": "Twitch & Global Media (AWS CloudFront GeoDNS)",
-    "tags": ["media", "streaming", "cloudfront"],
+    "title": "Twitch Media & AWS CloudFront (Clean DoH + Frag)",
+    "tags": ["media", "streaming", "twitch", "cloudfront"],
     "author": "builtin",
-    "updatedAt": "2026-12-05T00:00:00Z"
+    "updatedAt": "2026-12-07T00:00:00Z"
   },
   "match": {
     "domains": [
       "*.cloudfront.net",
       "static-cdn.jtvnw.net",
-      "assets.twitch.tv",
-      "www.twitch.tv",
-      "twitch.tv",
-      "gql.twitch.tv",
-      "usher.ttvnw.net"
+      "*.jtvnw.net",
+      "usher.ttvnw.net",
+      "*.ttvnw.net"
     ],
     "processes": []
   },
-  "quicPolicy": "frag_initial",
+  "quicPolicy": "reject_icmp",
   "ipOptimization": {
     "enabled": true,
-    "provider": "geodns_ecs",
-    "poolKey": "cloudfront_global",
-    "probeCname": "c.media-amazon.com",
-    "staticFallbackIps": []
+    "provider": "clean_doh",
+    "poolKey": "cloudfront_twitch_media_doh",
+    "probeCname": "static-cdn.jtvnw.net",
+    "staticFallbackIps": [
+      "151.101.2.214",
+      "151.101.66.214",
+      "13.32.54.34"
+    ]
   },
   "connection": {
     "engine": "frag",
     "fragOptions": {
-      "mode": "auto_tuned",
-      "lockedStrategy": "L3_TcpDisorderSni",
+      "mode": "manual",
+      "lockedStrategy": "L1_MultiRecordChunk",
       "fakePacketMode": "badsum",
       "fallbackToMirage": false
     },
     "mirageOptions": {
       "sniOverride": "",
-      "allowedCertDomains": ["*.cloudfront.net", "static-cdn.jtvnw.net"],
+      "allowedCertDomains": ["*.cloudfront.net", "*.jtvnw.net", "*.ttvnw.net"],
       "verifyUpstreamCert": true
     }
   }
