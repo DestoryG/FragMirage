@@ -28,6 +28,7 @@ public sealed record WorkshopRuleEntry
     public string Id { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    public string? MutexGroup { get; init; }
     public ConnectionEngine Engine { get; init; } = ConnectionEngine.Frag;
     public IReadOnlyList<string> Tags { get; init; } = [];
     public string Path { get; init; } = string.Empty;
@@ -90,6 +91,7 @@ public sealed record WorkshopRuleViewDto
     public string Id { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    public string? MutexGroup { get; init; }
     public ConnectionEngine Engine { get; init; } = ConnectionEngine.Frag;
     public IReadOnlyList<string> Tags { get; init; } = [];
     public IReadOnlyList<string> PoolKeys { get; init; } = [];

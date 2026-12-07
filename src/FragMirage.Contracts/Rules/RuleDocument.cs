@@ -70,6 +70,16 @@ public sealed record FragOptions
     public bool FallbackToMirage { get; init; } = true;
 }
 
+public sealed record PathScopedHeaderTransform
+{
+    public string[] PathPatterns { get; init; } = [];
+    public string[] Methods { get; init; } = ["GET", "HEAD"];
+    public string? AppendUserAgent { get; init; }
+    public Dictionary<string, string>? UpsertCookies { get; init; }
+    public string[]? StripCookieKeys { get; init; }
+    public string? AcceptLanguageOverride { get; init; }
+}
+
 public sealed record MirageOptions
 {
     public MirageAction Action { get; init; } = MirageAction.Proxy;
@@ -78,6 +88,7 @@ public sealed record MirageOptions
     public UpstreamCertPolicy UpstreamCertPolicy { get; init; } = UpstreamCertPolicy.StrictTargetDomain;
     public UpstreamCertPolicy? CertPolicy { get; init; }
     public IReadOnlyList<string> AllowedCertDomains { get; init; } = [];
+    public IReadOnlyList<PathScopedHeaderTransform> PathTransforms { get; init; } = [];
 
     [JsonIgnore]
     public UpstreamCertPolicy EffectiveCertPolicy => CertPolicy ?? UpstreamCertPolicy;

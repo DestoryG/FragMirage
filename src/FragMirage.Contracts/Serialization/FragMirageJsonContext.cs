@@ -14,6 +14,8 @@ namespace FragMirage.Contracts.Serialization;
     ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip,
     AllowTrailingCommas = true)]
 [JsonSerializable(typeof(RuleDocument))]
+[JsonSerializable(typeof(PathScopedHeaderTransform))]
+[JsonSerializable(typeof(IReadOnlyList<PathScopedHeaderTransform>))]
 [JsonSerializable(typeof(IReadOnlyList<RuleDocument>))]
 [JsonSerializable(typeof(List<RuleDocument>))]
 [JsonSerializable(typeof(ManifestDocument))]

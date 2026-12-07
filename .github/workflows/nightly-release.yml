@@ -1,0 +1,186 @@
+name: Nightly Build & Release
+
+on:
+  # Automatically trigger whenever source code, tests, seed assets, or publish scripts change on main
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "assets/**"
+      - "scripts/publish-win-x64.ps1"
+      - "FragMirage.sln"
+      - "Directory.Build.props"
+      - ".github/workflows/nightly-release.yml"
+  # Daily scheduled check (02:00 UTC+8 / 18:00 UTC); skips if HEAD is already released as nightly
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force rebuild & publish even if nightly tag already matches HEAD"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly-release
+  cancel-in-progress: true
+
+jobs:
+  nightly-win-x64:
+    name: Build, Test & Publish Nightly (win-x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect source updates since last nightly release
+        id: check
+        shell: pwsh
+        run: |
+          $headSha = (git rev-parse HEAD).Trim()
+          $shortSha = (git rev-parse --short HEAD).Trim()
+          "head_sha=$headSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "short_sha=$shortSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          $shouldBuild = $true
+          if ("${{ github.event_name }}" -eq "schedule") {
+              git fetch --tags --force 2>$null
+              $nightlySha = (git rev-parse "refs/tags/nightly^{commit}" 2>$null)
+              if ($LASTEXITCODE -eq 0 -and $nightlySha -and ($nightlySha.Trim() -eq $headSha)) {
+                  Write-Host "HEAD ($shortSha) already matches the existing 'nightly' tag. Skipping build."
+                  $shouldBuild = $false
+              }
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.force }}" -eq "false") {
+              git fetch --tags --force 2>$null
+              $nightlySha = (git rev-parse "refs/tags/nightly^{commit}" 2>$null)
+              if ($LASTEXITCODE -eq 0 -and $nightlySha -and ($nightlySha.Trim() -eq $headSha)) {
+                  Write-Host "HEAD ($shortSha) already matches 'nightly' and force=false. Skipping build."
+                  $shouldBuild = $false
+              }
+          }
+
+          "should_build=$($shouldBuild.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Setup .NET 8 SDK
+        if: steps.check.outputs.should_build == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build, Test & Package win-x64 (Self-Contained)
+        if: steps.check.outputs.should_build == 'true'
+        shell: pwsh
+        run: |
+          .\scripts\publish-win-x64.ps1 `
+            -Configuration Release `
+            -Runtime win-x64 `
+            -OutputDir "dist\win-x64-self-contained" `
+            -SelfContained
+
+      - name: Package win-x64 (Framework-Dependent)
+        if: steps.check.outputs.should_build == 'true'
+        shell: pwsh
+        run: |
+          .\scripts\publish-win-x64.ps1 `
+            -Configuration Release `
+            -Runtime win-x64 `
+            -OutputDir "dist\win-x64-framework-dependent"
+
+      - name: Assemble Nightly ZIP archives and SHA-256 checksums
+        if: steps.check.outputs.should_build == 'true'
+        shell: pwsh
+        run: |
+          $artifactsDir = Join-Path $PWD "artifacts"
+          New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+          $docs = @("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
+          foreach ($variant in @("win-x64-self-contained", "win-x64-framework-dependent")) {
+              $dir = Join-Path $PWD "dist\$variant"
+              foreach ($doc in $docs) {
+                  if (Test-Path $doc) {
+                      Copy-Item $doc -Destination $dir -Force
+                  }
+              }
+              $zipPath = Join-Path $artifactsDir "FragMirage-$variant-nightly.zip"
+              if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+              Compress-Archive -Path "$dir\*" -DestinationPath $zipPath -CompressionLevel Optimal
+          }
+
+          $checksumLines = @()
+          Get-ChildItem -Path $artifactsDir -Filter "*.zip" | Sort-Object Name | ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              $checksumLines += "$hash  $($_.Name)"
+          }
+          $checksumLines | Set-Content -Path (Join-Path $artifactsDir "SHA256SUMS.txt") -Encoding utf8
+          Get-Content (Join-Path $artifactsDir "SHA256SUMS.txt")
+
+      - name: Move rolling 'nightly' tag & publish GitHub Pre-Release
+        if: steps.check.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $shortSha = "${{ steps.check.outputs.short_sha }}"
+          $buildTime = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'")
+          $recentCommits = (git log -n 10 --pretty=format:"- ``%h`` %s (%an)" | Out-String).Trim()
+          $checksums = (Get-Content "artifacts\SHA256SUMS.txt" | Out-String).Trim()
+
+          $notes = @"
+          ## FragMirage Nightly Build (``$shortSha``)
+
+          - **Commit**: ``${{ steps.check.outputs.head_sha }}``
+          - **Built At**: $buildTime
+          - **Platform**: Windows x64 (``win-x64``)
+
+          ### Downloads
+          - **``FragMirage-win-x64-self-contained-nightly.zip``** *(Recommended)* — Standalone package with .NET 8 runtime bundled; extract and run directly.
+          - **``FragMirage-win-x64-framework-dependent-nightly.zip``** — Lightweight package requiring .NET 8 Desktop Runtime installed.
+
+          ### Recent Changes
+          $recentCommits
+
+          ### SHA-256 Checksums
+          ``````text
+          $checksums
+          ``````
+          "@
+
+          $notesFile = Join-Path $PWD "artifacts\RELEASE_NOTES.md"
+          $notes | Set-Content -Path $notesFile -Encoding utf8
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f nightly "${{ steps.check.outputs.head_sha }}"
+          git push origin refs/tags/nightly --force
+
+          $exists = $false
+          gh release view nightly >$null 2>&1
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+              gh release edit nightly `
+                  --title "FragMirage Nightly ($shortSha)" `
+                  --notes-file $notesFile `
+                  --prerelease
+              gh release upload nightly `
+                  "artifacts\FragMirage-win-x64-self-contained-nightly.zip" `
+                  "artifacts\FragMirage-win-x64-framework-dependent-nightly.zip" `
+                  "artifacts\SHA256SUMS.txt" `
+                  --clobber
+          } else {
+              gh release create nightly `
+                  "artifacts\FragMirage-win-x64-self-contained-nightly.zip" `
+                  "artifacts\FragMirage-win-x64-framework-dependent-nightly.zip" `
+                  "artifacts\SHA256SUMS.txt" `
+                  --title "FragMirage Nightly ($shortSha)" `
+                  --notes-file $notesFile `
+                  --prerelease
+          }

@@ -114,6 +114,10 @@
                       <Border Padding="6,2" CornerRadius="4" Background="#2838BDF8">
                         <TextBlock Text="{Binding EngineText}" FontSize="11" FontFamily="Consolas" />
                       </Border>
+                      <Border Padding="6,2" CornerRadius="4" Background="#288B5CF6"
+                              IsVisible="{Binding MutexGroup, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding MutexGroup}" FontSize="11" FontFamily="Consolas" />
+                      </Border>
                       <Border Padding="6,2" CornerRadius="4" Background="#28107C10" IsVisible="{Binding InstalledUpToDate}">
                         <TextBlock Text="{Binding [Workshop_BadgeInstalled], Source={x:Static loc:LocalizationService.Instance}}" FontSize="11" />
                       </Border>

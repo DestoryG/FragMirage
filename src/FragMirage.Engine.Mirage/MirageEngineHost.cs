@@ -116,7 +116,9 @@ public sealed class MirageEngineHost : IMirageEngine, IAsyncDisposable
 
             builder.Services.AddSingleton<IProxyConfigProvider>(_proxyConfigProvider);
             builder.Services.AddSingleton<IForwarderHttpClientFactory>(httpClientFactory);
+            builder.Services.AddSingleton<IRuleEngine>(_ruleEngine);
             builder.Services.AddReverseProxy()
+                .AddTransforms<MiragePathTransformProvider>()
                 .AddTransforms(transformBuilderContext =>
                 {
                     transformBuilderContext.AddRequestTransform(transformContext =>

@@ -20,6 +20,7 @@ public sealed class WorkshopRuleItemViewModel
     public string Id => Dto.Id;
     public string Title => string.IsNullOrWhiteSpace(Dto.Title) ? Dto.Id : Dto.Title;
     public string Description => Dto.Description;
+    public string? MutexGroup => Dto.MutexGroup;
     public ConnectionEngine Engine => Dto.Engine;
     public string EngineText => Dto.Engine.ToString();
     public string PoolsDisplay { get; }

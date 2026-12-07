@@ -261,10 +261,15 @@ public static class CdnVendorTrustBaseline
 
     public static IReadOnlyList<string> FilterAllowedIps(
         CdnVendor vendor,
-        IEnumerable<string> rawIps,
+        IEnumerable<string>? rawIps,
         Action<string>? onViolation = null)
     {
         var result = new List<string>();
+        if (rawIps is null)
+        {
+            return result;
+        }
+
         foreach (var raw in rawIps)
         {
             if (string.IsNullOrWhiteSpace(raw))
@@ -293,10 +298,15 @@ public static class CdnVendorTrustBaseline
 
     public static IReadOnlyList<string> FilterAllowedCidrs(
         CdnVendor vendor,
-        IEnumerable<string> rawCidrs,
+        IEnumerable<string>? rawCidrs,
         Action<string>? onViolation = null)
     {
         var result = new List<string>();
+        if (rawCidrs is null)
+        {
+            return result;
+        }
+
         foreach (var raw in rawCidrs)
         {
             if (string.IsNullOrWhiteSpace(raw))

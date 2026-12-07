@@ -2,6 +2,7 @@ using System.Text.Json;
 using FragMirage.Contracts.Interfaces;
 using FragMirage.Contracts.Ipc;
 using FragMirage.Contracts.Rules;
+using FragMirage.Contracts.Security;
 using FragMirage.Contracts.Serialization;
 using FragMirage.Contracts.Workshop;
 
@@ -413,12 +414,18 @@ public sealed class WorkshopManager : IWorkshopManager
             var ruleDoc = JsonSerializer.Deserialize(ruleBytes, FragMirageJsonContext.Default.RuleDocument)
                 ?? throw new InvalidOperationException($"Rule '{ruleEntry.Id}' failed to deserialize.");
 
-            // Enforce community provenance tag so Mirage Anti-MITM Gates 1/2/4 always apply
+            // Enforce community provenance tag so Mirage Anti-MITM Gates 1/2/4/5 always apply
             var normalizedDoc = ruleDoc with
             {
                 Id = ruleEntry.Id,
                 Metadata = ruleDoc.Metadata with { Author = "workshop" }
             };
+
+            // Gate 5: Validate PathTransforms against CRLF/cookie/method injection before writing to disk
+            if (!PathTransformValidator.ValidateRule(normalizedDoc, out var ptViolation))
+            {
+                throw new InvalidOperationException($"Rule '{ruleEntry.Id}' rejected by Gate 5: {ptViolation}");
+            }
 
             if (!string.IsNullOrWhiteSpace(normalizedDoc.IpOptimization.PoolKey))
             {
@@ -581,6 +588,7 @@ public sealed class WorkshopManager : IWorkshopManager
                 Id = entry.Id,
                 Title = entry.Title,
                 Description = entry.Description,
+                MutexGroup = entry.MutexGroup,
                 Engine = entry.Engine,
                 Tags = entry.Tags,
                 PoolKeys = entry.EffectivePoolDependencies,

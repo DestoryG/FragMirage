@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using FragMirage.Contracts.Interfaces;
 using FragMirage.Contracts.Rules;
+using FragMirage.Contracts.Security;
 using FragMirage.Contracts.Serialization;
 
 namespace FragMirage.Rules;
@@ -61,6 +62,11 @@ public sealed class RulesManager : IRuleEngine, IDisposable
         }
 
         ValidateRuleIdForFilePath(rule.Id);
+
+        if (!PathTransformValidator.ValidateRule(rule, out var ptViolation))
+        {
+            throw new ArgumentException(ptViolation, nameof(rule));
+        }
 
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -287,6 +293,12 @@ public sealed class RulesManager : IRuleEngine, IDisposable
                 cancellationToken).ConfigureAwait(false);
 
             if (rule is null || string.IsNullOrWhiteSpace(rule.Id))
+            {
+                continue;
+            }
+
+            // Gate 5: Reject any rule with CRLF/header/cookie injection in PathTransforms
+            if (!PathTransformValidator.ValidateRule(rule, out _))
             {
                 continue;
             }
