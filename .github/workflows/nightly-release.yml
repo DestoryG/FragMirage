@@ -41,6 +41,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Checkout community rules repo (for cross-repo integration tests)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: DestoryG/FragMirage-Community-Rules
+          path: FragMirage-Community-Rules
+          persist-credentials: false
+
       - name: Detect source updates since last nightly release
         id: check
         shell: pwsh
