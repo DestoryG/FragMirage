@@ -21,7 +21,7 @@ public sealed partial class RulesViewModel : ObservableObject
     [ObservableProperty] private RuleDocument? _selectedRule;
     [ObservableProperty] private bool _isDetailOpen;
     [ObservableProperty] private bool _isCreatingNewRule;
-    [ObservableProperty] private string _manifestUrl = "https://raw.githubusercontent.com/fragmirage/rules/main/manifest.json";
+    [ObservableProperty] private string _manifestUrl = string.Empty;
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private string _validationError = string.Empty;
     [ObservableProperty] private bool _isAutoTuning;

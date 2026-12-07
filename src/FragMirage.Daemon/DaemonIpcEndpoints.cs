@@ -139,27 +139,57 @@ public static class DaemonIpcEndpoints
         app.MapPost("/api/rules/sync", async (
             HttpRequest httpRequest,
             RuleSubscriptionUpdater updater,
+            RulesManagerOptions rulesOptions,
             IRuleEngine ruleEngine,
             IEdgeOptimizer edgeOptimizer,
             IMirageEngine mirageEngine,
             CancellationToken ct) =>
         {
-            var req = await JsonSerializer.DeserializeAsync(
-                httpRequest.Body,
-                FragMirageJsonContext.Default.RuleSyncRequest,
-                ct).ConfigureAwait(false);
-
-            if (req is null || string.IsNullOrWhiteSpace(req.ManifestUrl))
+            RuleSyncRequest? req = null;
+            if (httpRequest.ContentLength is null or > 0)
             {
-                return Results.BadRequest();
+                try
+                {
+                    req = await JsonSerializer.DeserializeAsync(
+                        httpRequest.Body,
+                        FragMirageJsonContext.Default.RuleSyncRequest,
+                        ct).ConfigureAwait(false);
+                }
+                catch
+                {
+                    req = null;
+                }
             }
 
-            var result = await updater.SyncAsync(req.ManifestUrl, ct).ConfigureAwait(false);
-            var allRules = ruleEngine.GetAllRules();
-            edgeOptimizer.SyncPoolsFromRules(allRules);
-            if (mirageEngine.IsRunning)
+            RuleSyncResultDto result;
+            try
             {
-                await mirageEngine.ReloadRoutesAsync(allRules, ct).ConfigureAwait(false);
+                var manifestUrl = req?.ManifestUrl?.Trim();
+                if (string.IsNullOrEmpty(manifestUrl) ||
+                    string.Equals(manifestUrl, "local", StringComparison.OrdinalIgnoreCase))
+                {
+                    result = await SyncPackagedBuiltinRulesAsync(rulesOptions.BuiltinDirectory, ruleEngine, ct)
+                        .ConfigureAwait(false);
+                }
+                else
+                {
+                    result = await updater.SyncAsync(manifestUrl, ct).ConfigureAwait(false);
+                }
+
+                var allRules = ruleEngine.GetAllRules();
+                edgeOptimizer.SyncPoolsFromRules(allRules);
+                if (mirageEngine.IsRunning)
+                {
+                    await mirageEngine.ReloadRoutesAsync(allRules, ct).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                result = new RuleSyncResultDto
+                {
+                    Success = false,
+                    ErrorMessage = ex.Message
+                };
             }
 
             return Results.Json(result, FragMirageJsonContext.Default.RuleSyncResultDto);
@@ -470,6 +500,82 @@ public static class DaemonIpcEndpoints
                 hub.Unsubscribe(subId);
             }
         });
+    }
+
+    private static async Task<RuleSyncResultDto> SyncPackagedBuiltinRulesAsync(
+        string builtinDirectory,
+        IRuleEngine ruleEngine,
+        CancellationToken ct)
+    {
+        var seedDir = Path.Combine(AppContext.BaseDirectory, "rules", "builtin");
+        if (!Directory.Exists(seedDir))
+        {
+            return new RuleSyncResultDto
+            {
+                Success = false,
+                ErrorMessage = $"Packaged builtin rules directory not found: {seedDir}"
+            };
+        }
+
+        Directory.CreateDirectory(builtinDirectory);
+
+        var seedFiles = Directory.GetFiles(seedDir, "rule_*.json", SearchOption.TopDirectoryOnly);
+        var seedNames = new HashSet<string>(
+            seedFiles.Select(Path.GetFileName).Where(static n => !string.IsNullOrWhiteSpace(n))!,
+            StringComparer.OrdinalIgnoreCase);
+
+        var added = 0;
+        var updated = 0;
+        var unchanged = 0;
+
+        foreach (var srcFile in seedFiles)
+        {
+            ct.ThrowIfCancellationRequested();
+            var fileName = Path.GetFileName(srcFile);
+            var dstFile = Path.Combine(builtinDirectory, fileName);
+            var srcBytes = await File.ReadAllBytesAsync(srcFile, ct).ConfigureAwait(false);
+
+            if (!File.Exists(dstFile))
+            {
+                await File.WriteAllBytesAsync(dstFile, srcBytes, ct).ConfigureAwait(false);
+                added++;
+            }
+            else
+            {
+                var dstBytes = await File.ReadAllBytesAsync(dstFile, ct).ConfigureAwait(false);
+                if (!srcBytes.AsSpan().SequenceEqual(dstBytes))
+                {
+                    await File.WriteAllBytesAsync(dstFile, srcBytes, ct).ConfigureAwait(false);
+                    updated++;
+                }
+                else
+                {
+                    unchanged++;
+                }
+            }
+        }
+
+        // Remove obsolete builtin rules that were migrated to Workshop or retired
+        foreach (var existingFile in Directory.GetFiles(builtinDirectory, "rule_*.json", SearchOption.TopDirectoryOnly))
+        {
+            ct.ThrowIfCancellationRequested();
+            var fileName = Path.GetFileName(existingFile);
+            if (!seedNames.Contains(fileName))
+            {
+                File.Delete(existingFile);
+                updated++;
+            }
+        }
+
+        await ruleEngine.ReloadAsync(ct).ConfigureAwait(false);
+
+        return new RuleSyncResultDto
+        {
+            Success = true,
+            AddedCount = added,
+            UpdatedCount = updated,
+            UnchangedCount = unchanged
+        };
     }
 
     private static bool IsElevatedProcess()
