@@ -33,7 +33,7 @@ public static class DaemonIpcEndpoints
                 ActiveConnections = 0,
                 RootCaInstalled = caService.IsRootCaInstalled(),
                 UptimeSeconds = (long)Math.Max(0, (DateTimeOffset.UtcNow - startedAt).TotalSeconds),
-                Version = "1.0.0",
+                Version = typeof(DaemonIpcEndpoints).Assembly.GetName().Version?.ToString(3) ?? "1.0.1",
                 Timestamp = DateTimeOffset.UtcNow
             };
 

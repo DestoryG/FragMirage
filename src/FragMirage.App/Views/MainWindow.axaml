@@ -35,6 +35,9 @@
     <DataTemplate DataType="{x:Type vm:SettingsDoctorViewModel}">
       <views:SettingsDoctorView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AboutViewModel}">
+      <views:AboutView />
+    </DataTemplate>
   </Window.DataTemplates>
 
   <DockPanel Margin="0,30,0,0">
@@ -104,6 +107,11 @@
         <ui:NavigationViewItem Content="{Binding [Nav_SettingsDoctor], Source={x:Static loc:LocalizationService.Instance}}" Tag="SettingsDoctor">
           <ui:NavigationViewItem.IconSource>
             <ui:SymbolIconSource Symbol="Settings" />
+          </ui:NavigationViewItem.IconSource>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="{Binding [Nav_About], Source={x:Static loc:LocalizationService.Instance}}" Tag="About">
+          <ui:NavigationViewItem.IconSource>
+            <ui:SymbolIconSource Symbol="Important" />
           </ui:NavigationViewItem.IconSource>
         </ui:NavigationViewItem>
       </ui:NavigationView.FooterMenuItems>

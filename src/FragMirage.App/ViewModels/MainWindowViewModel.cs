@@ -37,6 +37,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         EdgeOpt = new EdgeOptViewModel(ipc);
         Telemetry = new TelemetryViewModel();
         SettingsDoctor = new SettingsDoctorViewModel(ipc, serviceLauncher);
+        About = new AboutViewModel();
 
         Workshop.WorkshopChanged += () =>
         {
@@ -72,6 +73,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public EdgeOptViewModel EdgeOpt { get; }
     public TelemetryViewModel Telemetry { get; }
     public SettingsDoctorViewModel SettingsDoctor { get; }
+    public AboutViewModel About { get; }
 
     public void StartBackgroundLoops()
     {
@@ -100,6 +102,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             "EdgeOpt" => EdgeOpt,
             "Telemetry" => Telemetry,
             "SettingsDoctor" => SettingsDoctor,
+            "About" => About,
             _ => Dashboard
         };
 

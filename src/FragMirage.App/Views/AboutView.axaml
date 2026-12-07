@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:FragMirage.App.ViewModels"
+             xmlns:loc="using:FragMirage.App.Services"
+             x:Class="FragMirage.App.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16" MaxWidth="780" HorizontalAlignment="Left" Margin="0,0,12,16">
+      <TextBlock Text="{Binding [About_Title], Source={x:Static loc:LocalizationService.Instance}}"
+                 FontSize="26"
+                 FontWeight="SemiBold" />
+
+      <!-- Project Identity Card -->
+      <Border Padding="20"
+              CornerRadius="8"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1">
+        <StackPanel Spacing="14">
+          <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+            <Border CornerRadius="10" ClipToBounds="True" Width="56" Height="56">
+              <Image Source="avares://FragMirage.App/Assets/logo.png"
+                     Width="56" Height="56"
+                     Stretch="UniformToFill"
+                     RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="FragMirage" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border Padding="8,2" CornerRadius="10" Background="#2210B981" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CurrentVersion}" FontSize="12" FontWeight="SemiBold" Foreground="#10B981" FontFamily="Consolas" />
+                </Border>
+                <Border Padding="8,2" CornerRadius="10" Background="#2238BDF8" VerticalAlignment="Center">
+                  <TextBlock Text="GPL-3.0-or-later" FontSize="12" FontFamily="Consolas" />
+                </Border>
+              </StackPanel>
+              <TextBlock Text="{Binding [About_Subtitle], Source={x:Static loc:LocalizationService.Instance}}"
+                         FontSize="13"
+                         Opacity="0.75"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="{Binding [About_OpenMainRepo], Source={x:Static loc:LocalizationService.Instance}}"
+                    Command="{Binding OpenMainRepoCommand}" />
+            <Button Content="{Binding [About_OpenCommunityRepo], Source={x:Static loc:LocalizationService.Instance}}"
+                    Command="{Binding OpenCommunityRepoCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- GitHub Update Checker Card -->
+      <Border Padding="20"
+              CornerRadius="8"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding [About_UpdateTitle], Source={x:Static loc:LocalizationService.Instance}}"
+                     FontSize="16"
+                     FontWeight="SemiBold" />
+
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding [About_UpdateChannelLabel], Source={x:Static loc:LocalizationService.Instance}}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,12,0"
+                       Opacity="0.8" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding ChannelChoices}"
+                      SelectedItem="{Binding SelectedChannelChoice}"
+                      HorizontalAlignment="Stretch"
+                      Margin="0,0,12,0" />
+            <Button Grid.Column="2"
+                    Classes="accent"
+                    Content="{Binding [About_CheckUpdateBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                    IsEnabled="{Binding !IsChecking}"
+                    Command="{Binding CheckForUpdatesCommand}" />
+          </Grid>
+
+          <TextBlock Text="{Binding UpdateStatusMessage}"
+                     FontSize="13"
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding UpdateStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <Button Content="{Binding [About_OpenReleasePage], Source={x:Static loc:LocalizationService.Instance}}"
+                  Command="{Binding OpenReleaseDownloadCommand}"
+                  IsVisible="{Binding HasReleaseDownloadUrl}"
+                  HorizontalAlignment="Left" />
+
+          <Border Padding="12"
+                  CornerRadius="6"
+                  Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                  IsVisible="{Binding HasReleaseNotes}">
+            <TextBlock Text="{Binding ReleaseNotes}"
+                       FontSize="12"
+                       FontFamily="Consolas"
+                       TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

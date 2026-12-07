@@ -1,0 +1,108 @@
+name: Stable Release (v*)
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-win-x64:
+    name: Build, Test & Publish Release (win-x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout community rules repo (for cross-repo integration tests)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: DestoryG/FragMirage-Community-Rules
+          path: FragMirage-Community-Rules
+          persist-credentials: false
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build, Test & Package win-x64 (Self-Contained)
+        shell: pwsh
+        run: |
+          .\scripts\publish-win-x64.ps1 `
+            -Configuration Release `
+            -Runtime win-x64 `
+            -OutputDir "dist\win-x64-self-contained" `
+            -SelfContained
+
+      - name: Package win-x64 (Framework-Dependent)
+        shell: pwsh
+        run: |
+          .\scripts\publish-win-x64.ps1 `
+            -Configuration Release `
+            -Runtime win-x64 `
+            -OutputDir "dist\win-x64-framework-dependent"
+
+      - name: Assemble Release ZIP archives and SHA-256 checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $artifactsDir = Join-Path $PWD "artifacts"
+          New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+          $docs = @("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
+          foreach ($variant in @("win-x64-self-contained", "win-x64-framework-dependent")) {
+              $dir = Join-Path $PWD "dist\$variant"
+              foreach ($doc in $docs) {
+                  if (Test-Path $doc) {
+                      Copy-Item $doc -Destination $dir -Force
+                  }
+              }
+              $zipPath = Join-Path $artifactsDir "FragMirage-$variant-$tag.zip"
+              if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+              Compress-Archive -Path "$dir\*" -DestinationPath $zipPath -CompressionLevel Optimal
+          }
+
+          $checksumLines = @()
+          Get-ChildItem -Path $artifactsDir -Filter "*.zip" | Sort-Object Name | ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              $checksumLines += "$hash  $($_.Name)"
+          }
+          $checksumLines | Set-Content -Path (Join-Path $artifactsDir "SHA256SUMS.txt") -Encoding utf8
+          Get-Content (Join-Path $artifactsDir "SHA256SUMS.txt")
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $checksums = (Get-Content "artifacts\SHA256SUMS.txt" | Out-String).Trim()
+          $notes = @"
+          ## FragMirage $tag
+
+          ### Downloads (Windows x64)
+          - **``FragMirage-win-x64-self-contained-$tag.zip``** *(Recommended)* — Standalone package with .NET 8 runtime bundled; extract and run directly.
+          - **``FragMirage-win-x64-framework-dependent-$tag.zip``** — Lightweight package requiring .NET 8 Desktop Runtime installed.
+
+          ### SHA-256 Checksums
+          ``````text
+          $checksums
+          ``````
+          "@
+
+          $notesFile = Join-Path $PWD "artifacts\RELEASE_NOTES.md"
+          $notes | Set-Content -Path $notesFile -Encoding utf8
+
+          gh release create $tag `
+              "artifacts\FragMirage-win-x64-self-contained-$tag.zip" `
+              "artifacts\FragMirage-win-x64-framework-dependent-$tag.zip" `
+              "artifacts\SHA256SUMS.txt" `
+              --title "FragMirage $tag" `
+              --notes-file $notesFile `
+              --generate-notes
