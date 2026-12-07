@@ -63,6 +63,12 @@ public sealed class WorkshopClient : IDisposable
     public async Task<(WorkshopIndexDocument Index, string SourceMirror)> FetchVerifiedIndexAsync(
         CancellationToken cancellationToken = default)
     {
+        if (_transport is RacingMirrorWorkshopTransport racingTransport)
+        {
+            return await racingTransport.FetchVerifiedIndexPreferRawAsync(_options.DefaultBranch, _options.PublicKeyPem, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var indexTask = _transport.FetchAsync("dist/index.json", _options.DefaultBranch, noCache: true, cancellationToken);
         var sigTask = _transport.FetchAsync("dist/index.sig", _options.DefaultBranch, noCache: true, cancellationToken);
 
@@ -70,12 +76,18 @@ public sealed class WorkshopClient : IDisposable
         var indexBlob = indexTask.Result;
         var sigBlob = sigTask.Result;
 
-        if (!WorkshopSignatureVerifier.VerifyRawOrBase64Signature(indexBlob.Bytes, sigBlob.Bytes, _options.PublicKeyPem))
+        var index = VerifyAndParseIndex(indexBlob.Bytes, sigBlob.Bytes, _options.PublicKeyPem);
+        return (index, indexBlob.SourceMirror);
+    }
+
+    internal static WorkshopIndexDocument VerifyAndParseIndex(byte[] indexBytes, byte[] sigBytes, string publicKeyPem)
+    {
+        if (!WorkshopSignatureVerifier.VerifyRawOrBase64Signature(indexBytes, sigBytes, publicKeyPem))
         {
             throw new InvalidOperationException("Workshop index.json failed ECDSA P-256 signature verification (possible tampering or mismatched signing key).");
         }
 
-        var index = JsonSerializer.Deserialize(indexBlob.Bytes, FragMirageJsonContext.Default.WorkshopIndexDocument)
+        var index = JsonSerializer.Deserialize(indexBytes, FragMirageJsonContext.Default.WorkshopIndexDocument)
             ?? throw new InvalidOperationException("Workshop index.json deserialized to null.");
 
         if (string.IsNullOrWhiteSpace(index.CommitSha))
@@ -83,7 +95,7 @@ public sealed class WorkshopClient : IDisposable
             throw new InvalidOperationException("Workshop index.json is missing required commitSha.");
         }
 
-        return (index, indexBlob.SourceMirror);
+        return index;
     }
 
     public async Task<byte[]> FetchVerifiedBlobAsync(
@@ -170,6 +182,135 @@ public sealed class WorkshopClient : IDisposable
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("FragMirage-Workshop/1.0");
         }
 
+        private static readonly TimeSpan RawPriorityGraceWindow = TimeSpan.FromMilliseconds(2500);
+
+        private string BuildMirrorUrl(string host, bool isRawGitHub, string refSpec, string relativePath) =>
+            isRawGitHub
+                ? $"https://{host}/{_options.RepositoryOwner}/{_options.RepositoryName}/{refSpec}/{relativePath}"
+                : $"https://{host}/gh/{_options.RepositoryOwner}/{_options.RepositoryName}@{refSpec}/{relativePath}";
+
+        /// <summary>
+        /// Fetches <c>(dist/index.json, dist/index.sig)</c> as an atomic same-mirror pair from each mirror,
+        /// preferring <c>raw.githubusercontent.com</c> whenever it is reachable and at least as fresh as
+        /// CDN mirrors, and falling back seamlessly to the freshest verified CDN mirror if raw is blocked/slow.
+        /// </summary>
+        public async Task<(WorkshopIndexDocument Index, string SourceMirror)> FetchVerifiedIndexPreferRawAsync(
+            string refSpec,
+            string publicKeyPem,
+            CancellationToken cancellationToken)
+        {
+            using var raceCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+            Task<(WorkshopIndexDocument Index, string Mirror, bool IsRaw)>? rawTask = null;
+            var pending = new List<Task<(WorkshopIndexDocument Index, string Mirror, bool IsRaw)>>(Mirrors.Length);
+
+            foreach (var (host, isRawGitHub) in Mirrors)
+            {
+                var t = FetchAndVerifyMirrorIndexAsync(host, isRawGitHub, refSpec, publicKeyPem, raceCts.Token);
+                pending.Add(t);
+                if (isRawGitHub)
+                {
+                    rawTask = t;
+                }
+            }
+
+            (WorkshopIndexDocument Index, string Mirror, bool IsRaw)? bestMirror = null;
+            DateTimeOffset? rawGraceDeadline = null;
+            Exception? lastError = null;
+
+            while (pending.Count > 0)
+            {
+                Task finished;
+                if (bestMirror is not null && rawTask is not null && pending.Contains(rawTask))
+                {
+                    rawGraceDeadline ??= DateTimeOffset.UtcNow + RawPriorityGraceWindow;
+                    var remaining = rawGraceDeadline.Value - DateTimeOffset.UtcNow;
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        break;
+                    }
+
+                    using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    var delayTask = Task.Delay(remaining, delayCts.Token);
+                    finished = await Task.WhenAny(pending.Append<Task>(delayTask)).ConfigureAwait(false);
+                    if (finished == delayTask)
+                    {
+                        break;
+                    }
+
+                    await delayCts.CancelAsync().ConfigureAwait(false);
+                }
+                else
+                {
+                    finished = await Task.WhenAny(pending).ConfigureAwait(false);
+                }
+
+                var typedFinished = (Task<(WorkshopIndexDocument Index, string Mirror, bool IsRaw)>)finished;
+                pending.Remove(typedFinished);
+
+                try
+                {
+                    var candidate = await typedFinished.ConfigureAwait(false);
+                    if (bestMirror is null ||
+                        candidate.Index.GeneratedAt > bestMirror.Value.Index.GeneratedAt ||
+                        (candidate.IsRaw && candidate.Index.GeneratedAt >= bestMirror.Value.Index.GeneratedAt))
+                    {
+                        bestMirror = candidate;
+                    }
+
+                    // If raw.githubusercontent.com succeeded and is at least as fresh, return immediately!
+                    if (candidate.IsRaw && bestMirror.Value.IsRaw)
+                    {
+                        break;
+                    }
+
+                    // If raw already failed/completed, no need to wait further once we have a verified mirror
+                    if (rawTask is null || !pending.Contains(rawTask))
+                    {
+                        break;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    lastError = ex;
+                    // If raw just failed and we already have a verified CDN mirror, return immediately
+                    if (typedFinished == rawTask && bestMirror is not null)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            await raceCts.CancelAsync().ConfigureAwait(false);
+
+            if (bestMirror is not null)
+            {
+                return (bestMirror.Value.Index, bestMirror.Value.Mirror);
+            }
+
+            throw new HttpRequestException(
+                $"All Workshop mirrors failed to fetch a verified index (@{refSpec}): {lastError?.Message}",
+                lastError);
+        }
+
+        private async Task<(WorkshopIndexDocument Index, string Mirror, bool IsRaw)> FetchAndVerifyMirrorIndexAsync(
+            string host,
+            bool isRawGitHub,
+            string refSpec,
+            string publicKeyPem,
+            CancellationToken ct)
+        {
+            var indexUrl = BuildMirrorUrl(host, isRawGitHub, refSpec, "dist/index.json");
+            var sigUrl = BuildMirrorUrl(host, isRawGitHub, refSpec, "dist/index.sig");
+
+            var indexTask = FetchSingleMirrorAsync(host, indexUrl, noCache: true, ct);
+            var sigTask = FetchSingleMirrorAsync(host, sigUrl, noCache: true, ct);
+            await Task.WhenAll(indexTask, sigTask).ConfigureAwait(false);
+
+            var index = VerifyAndParseIndex(indexTask.Result.Bytes, sigTask.Result.Bytes, publicKeyPem);
+            return (index, host, isRawGitHub);
+        }
+
         public async Task<WorkshopFetchedBlob> FetchAsync(
             string relativePath,
             string refSpec,
@@ -181,10 +322,7 @@ public sealed class WorkshopClient : IDisposable
 
             foreach (var (host, isRawGitHub) in Mirrors)
             {
-                var url = isRawGitHub
-                    ? $"https://{host}/{_options.RepositoryOwner}/{_options.RepositoryName}/{refSpec}/{relativePath}"
-                    : $"https://{host}/gh/{_options.RepositoryOwner}/{_options.RepositoryName}@{refSpec}/{relativePath}";
-
+                var url = BuildMirrorUrl(host, isRawGitHub, refSpec, relativePath);
                 tasks.Add(FetchSingleMirrorAsync(host, url, noCache, raceCts.Token));
             }
 

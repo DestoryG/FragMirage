@@ -300,38 +300,46 @@ public sealed partial class RulesViewModel : ObservableObject
         ValidationError = string.Empty;
         AutoTuneStatusMessage = string.Empty;
 
-        EditId = value.Id;
-        EditTitle = value.Metadata.Title;
+        var meta = value.Metadata ?? new RuleMetadata();
+        var match = value.Match ?? new RuleMatch();
+        var conn = value.Connection ?? new ConnectionConfig();
+        var frag = conn.FragOptions ?? new FragOptions();
+        var mirage = conn.MirageOptions ?? new MirageOptions();
+        var ipOpt = value.IpOptimization ?? new IpOptimizationConfig();
+
+        EditId = value.Id ?? string.Empty;
+        EditTitle = meta.Title ?? string.Empty;
         EditMutexGroup = value.MutexGroup ?? string.Empty;
-        EditWarning = value.Metadata.Warning ?? string.Empty;
-        EditCaptureHttp80 = value.Match.CaptureHttp80;
-        EditTagsText = string.Join(", ", value.Metadata.Tags);
-        EditDomainsText = string.Join(Environment.NewLine, value.Match.Domains);
-        EditGeositeCodesText = string.Join(", ", value.Match.GeositeCodes ?? []);
+        EditWarning = meta.Warning ?? string.Empty;
+        EditCaptureHttp80 = match.CaptureHttp80;
+        EditTagsText = string.Join(", ", meta.Tags ?? []);
+        EditDomainsText = string.Join(Environment.NewLine, match.Domains ?? []);
+        EditGeositeCodesText = string.Join(", ", match.GeositeCodes ?? []);
         GeositeImportCode = string.Empty;
         GeositeImportStatus = string.Empty;
-        EditProcessesText = string.Join(", ", value.Match.Processes);
+        EditProcessesText = string.Join(", ", match.Processes ?? []);
         EditEnabled = value.Enabled;
         EditPriority = value.Priority;
-        EditEngine = value.Connection.Engine;
-        EditFragStrategy = value.Connection.FragOptions.LockedStrategy;
-        EditFakePacketMode = value.Connection.FragOptions.FakePacketMode;
-        EditFallbackToMirage = value.Connection.FragOptions.FallbackToMirage;
-        EditSniOverride = value.Connection.MirageOptions.SniOverride;
-        EditAllowedCertDomainsText = string.Join(", ", value.Connection.MirageOptions.AllowedCertDomains);
-        EditVerifyUpstreamCert = value.Connection.MirageOptions.VerifyUpstreamCert;
+        EditEngine = conn.Engine;
+        EditFragStrategy = frag.LockedStrategy;
+        EditFakePacketMode = frag.FakePacketMode;
+        EditFallbackToMirage = frag.FallbackToMirage;
+        EditSniOverride = mirage.SniOverride ?? string.Empty;
+        EditAllowedCertDomainsText = string.Join(", ", mirage.AllowedCertDomains ?? []);
+        EditVerifyUpstreamCert = mirage.VerifyUpstreamCert;
         EditQuicPolicy = value.QuicPolicy;
-        EditIpOptEnabled = value.IpOptimization.Enabled;
-        EditIpOptProvider = value.IpOptimization.Provider;
-        if (!string.IsNullOrWhiteSpace(value.IpOptimization.PoolKey) &&
-            !AvailablePoolKeys.Any(k => string.Equals(k, value.IpOptimization.PoolKey, StringComparison.OrdinalIgnoreCase)))
+        EditIpOptEnabled = ipOpt.Enabled;
+        EditIpOptProvider = ipOpt.Provider;
+        var poolKey = ipOpt.PoolKey ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(poolKey) &&
+            !AvailablePoolKeys.Any(k => string.Equals(k, poolKey, StringComparison.OrdinalIgnoreCase)))
         {
-            AvailablePoolKeys.Add(value.IpOptimization.PoolKey);
+            AvailablePoolKeys.Add(poolKey);
         }
 
-        EditPoolKey = value.IpOptimization.PoolKey;
-        EditProbeCname = value.IpOptimization.ProbeCname ?? string.Empty;
-        EditStaticFallbackIpsText = string.Join(", ", value.IpOptimization.StaticFallbackIps);
+        EditPoolKey = poolKey;
+        EditProbeCname = ipOpt.ProbeCname ?? string.Empty;
+        EditStaticFallbackIpsText = string.Join(", ", ipOpt.StaticFallbackIps ?? []);
 
         IsDetailOpen = true;
         OnPropertyChanged(nameof(CanResetExisting));
@@ -609,21 +617,27 @@ public sealed partial class RulesViewModel : ObservableObject
         var fallbackTitle = domains.Length > 0 ? domains[0] : geositeCodes[0];
         var title = string.IsNullOrWhiteSpace(EditTitle) ? fallbackTitle : EditTitle.Trim();
 
+        var existing = IsCreatingNewRule ? null : SelectedRule;
+        var baseMeta = existing?.Metadata ?? new RuleMetadata();
+        var baseFrag = existing?.Connection?.FragOptions ?? new FragOptions();
+        var baseMirage = existing?.Connection?.MirageOptions ?? new MirageOptions();
+
         var ruleToSave = new RuleDocument
         {
-            SchemaVersion = 1,
+            SchemaVersion = existing?.SchemaVersion ?? 1,
             Id = id,
             Priority = EditPriority,
             Enabled = EditEnabled,
             MutexGroup = string.IsNullOrWhiteSpace(EditMutexGroup) ? null : EditMutexGroup.Trim(),
-            Metadata = new RuleMetadata
+            Metadata = baseMeta with
             {
                 Title = title,
                 Tags = tags,
-                Author = IsCreatingNewRule ? "user" : (SelectedRule?.Metadata.Author ?? "user"),
+                Author = IsCreatingNewRule ? "user" : (existing?.Metadata?.Author ?? "user"),
                 Warning = string.IsNullOrWhiteSpace(EditWarning) ? null : EditWarning.Trim(),
                 UpdatedAt = DateTimeOffset.UtcNow
             },
+            Dependencies = existing?.Dependencies,
             Match = new RuleMatch
             {
                 Domains = domains,
@@ -643,17 +657,17 @@ public sealed partial class RulesViewModel : ObservableObject
             Connection = new ConnectionConfig
             {
                 Engine = EditEngine,
-                FragOptions = new FragOptions
+                FragOptions = baseFrag with
                 {
                     Mode = FragMode.Manual,
                     LockedStrategy = EditFragStrategy,
                     FakePacketMode = EditFakePacketMode,
                     FallbackToMirage = EditFallbackToMirage
                 },
-                MirageOptions = new MirageOptions
+                MirageOptions = baseMirage with
                 {
                     SniOverride = EditSniOverride.Trim(),
-                    AllowedCertDomains = allowedCertDomains.Length > 0 ? allowedCertDomains : domains,
+                    AllowedCertDomains = allowedCertDomains,
                     VerifyUpstreamCert = EditVerifyUpstreamCert
                 }
             }

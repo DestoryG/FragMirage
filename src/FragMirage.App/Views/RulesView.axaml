@@ -58,14 +58,23 @@
                   Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                   BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{Binding Metadata.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Border Padding="6,2" CornerRadius="4" Background="#2838BDF8"
+              <StackPanel Spacing="4" Grid.Column="0" Margin="0,0,10,0">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding Metadata.Title}"
+                             FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          Padding="6,2"
+                          CornerRadius="4"
+                          Background="#2838BDF8"
+                          VerticalAlignment="Center"
                           IsVisible="{Binding MutexGroup, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Text="{Binding MutexGroup}" FontSize="11" FontFamily="Consolas" />
                   </Border>
-                </StackPanel>
+                </Grid>
                 <TextBlock FontSize="12" Opacity="0.75">
                   <Run Text="{Binding [Rules_EngineLabel], Source={x:Static loc:LocalizationService.Instance}}" />
                   <Run Text="{Binding Connection.Engine}" />
