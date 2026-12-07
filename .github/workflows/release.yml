@@ -85,12 +85,30 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $checksums = (Get-Content "artifacts\SHA256SUMS.txt" | Out-String).Trim()
+
+          # Collect all commits (including Nightly updates) merged since the previous v* Release tag
+          $prevTag = (git describe --tags --abbrev=0 --match "v*" "$tag^" 2>$null | Out-String).Trim()
+          if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($prevTag)) {
+              $changesHeading = "### Changes Since ``$prevTag`` (Including Nightly Updates)"
+              $commits = (git log "$prevTag..$tag" --no-merges --pretty=format:"- ``%h`` %s (%an)" | Out-String).Trim()
+              $compareLine = "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$prevTag...$tag"
+          } else {
+              $changesHeading = "### Included Changes"
+              $commits = (git log -n 20 --no-merges --pretty=format:"- ``%h`` %s (%an)" | Out-String).Trim()
+              $compareLine = ""
+          }
+
           $notes = @"
           ## FragMirage $tag
 
           ### Downloads (Windows x64)
           - **``FragMirage-win-x64-self-contained-$tag.zip``** *(Recommended)* — Standalone package with .NET 8 runtime bundled; extract and run directly.
           - **``FragMirage-win-x64-framework-dependent-$tag.zip``** — Lightweight package requiring .NET 8 Desktop Runtime installed.
+
+          $changesHeading
+          $commits
+
+          $compareLine
 
           ### SHA-256 Checksums
           ``````text
@@ -106,5 +124,4 @@ jobs:
               "artifacts\FragMirage-win-x64-framework-dependent-$tag.zip" `
               "artifacts\SHA256SUMS.txt" `
               --title "FragMirage $tag" `
-              --notes-file $notesFile `
-              --generate-notes
+              --notes-file $notesFile

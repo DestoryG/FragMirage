@@ -1,25 +1,13 @@
 name: Nightly Build & Release
 
 on:
-  # Automatically trigger whenever source code, tests, seed assets, or publish scripts change on main
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "assets/**"
-      - "scripts/publish-win-x64.ps1"
-      - "FragMirage.sln"
-      - "Directory.Build.props"
-      - ".github/workflows/nightly-release.yml"
-  # Daily scheduled check (02:00 UTC+8 / 18:00 UTC); skips if HEAD is already released as nightly
+  # Daily scheduled check (02:00 UTC+8 / 18:00 UTC); skips if no source changes or HEAD is already a v* release
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Force rebuild & publish even if nightly tag already matches HEAD"
+        description: "Force rebuild & publish even if unchanged or tagged as v* release"
         required: false
         type: boolean
         default: true
@@ -59,19 +47,33 @@ jobs:
           "short_sha=$shortSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
           $shouldBuild = $true
-          if ("${{ github.event_name }}" -eq "schedule") {
+          $isForced = ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.force }}" -eq "true")
+          if (-not $isForced) {
               git fetch --tags --force 2>$null
-              $nightlySha = (git rev-parse "refs/tags/nightly^{commit}" 2>$null)
-              if ($LASTEXITCODE -eq 0 -and $nightlySha -and ($nightlySha.Trim() -eq $headSha)) {
-                  Write-Host "HEAD ($shortSha) already matches the existing 'nightly' tag. Skipping build."
+
+              # 1. Skip if HEAD is already tagged as an official v* Release
+              $releaseTags = (git tag --points-at HEAD "v*" 2>$null | Out-String).Trim()
+              if (-not [string]::IsNullOrWhiteSpace($releaseTags)) {
+                  Write-Host "HEAD ($shortSha) is already tagged as official release ($releaseTags). Skipping nightly build."
                   $shouldBuild = $false
               }
-          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.force }}" -eq "false") {
-              git fetch --tags --force 2>$null
-              $nightlySha = (git rev-parse "refs/tags/nightly^{commit}" 2>$null)
-              if ($LASTEXITCODE -eq 0 -and $nightlySha -and ($nightlySha.Trim() -eq $headSha)) {
-                  Write-Host "HEAD ($shortSha) already matches 'nightly' and force=false. Skipping build."
-                  $shouldBuild = $false
+
+              # 2. Skip if HEAD already matches existing 'nightly' tag or has no source-path changes since last nightly
+              if ($shouldBuild) {
+                  $nightlySha = (git rev-parse "refs/tags/nightly^{commit}" 2>$null)
+                  if ($LASTEXITCODE -eq 0 -and $nightlySha) {
+                      $nightlySha = $nightlySha.Trim()
+                      if ($nightlySha -eq $headSha) {
+                          Write-Host "HEAD ($shortSha) already matches the existing 'nightly' tag. Skipping build."
+                          $shouldBuild = $false
+                      } else {
+                          $changedSrc = (git diff --name-only "$nightlySha..$headSha" -- src/ tests/ assets/ scripts/publish-win-x64.ps1 FragMirage.sln Directory.Build.props 2>$null | Out-String).Trim()
+                          if ([string]::IsNullOrWhiteSpace($changedSrc)) {
+                              Write-Host "No source code changes between nightly ($nightlySha) and HEAD ($shortSha). Skipping build."
+                              $shouldBuild = $false
+                          }
+                      }
+                  }
               }
           }
 
