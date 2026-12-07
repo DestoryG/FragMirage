@@ -395,6 +395,40 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
     }
 
     [Fact]
+    public void EdgeOpt_SyncPoolsFromRules_HandlesFragRulesOmittingMirageOptions()
+    {
+        const string json = """
+        {
+          "schemaVersion": 1,
+          "id": "rule_frag_no_mirage_opts",
+          "priority": 100,
+          "enabled": true,
+          "metadata": { "title": "Frag Only Rule" },
+          "match": { "domains": ["e-hentai.org"] },
+          "ipOptimization": {
+            "enabled": true,
+            "provider": "cidr_anycast",
+            "poolKey": "cloudflare_anycast_edge"
+          },
+          "connection": {
+            "engine": "frag",
+            "fragOptions": { "mode": "manual", "lockedStrategy": "L3_TcpDisorderSni" }
+          }
+        }
+        """;
+
+        var rule = JsonSerializer.Deserialize(json, FragMirageJsonContext.Default.RuleDocument);
+        Assert.NotNull(rule);
+
+        var socketFactory = new DaemonSocketFactory(new SelfPortRegistry());
+        using var edgeOpt = new EdgeOptManager(new AnycastCidrScanner(), new GeoDnsEcsCollector(socketFactory), new EndpointProber(socketFactory));
+
+        // Must not throw NullReferenceException even when mirageOptions / staticFallbackIps are omitted in JSON
+        edgeOpt.SyncPoolsFromRules([rule!]);
+        Assert.Contains(edgeOpt.GetAllPools(), p => p.PoolKey == "cloudflare_anycast_edge");
+    }
+
+    [Fact]
     public async Task SteamCommunitySuite_ValidatesAndInstallsCleanlyViaWorkshopManager()
     {
         var repoRoot = FindCommunityRulesRepoRoot();

@@ -179,7 +179,11 @@ public sealed class EdgeOptManager : IEdgeOptimizer, IDisposable
 
         foreach (var rule in rules)
         {
-            if (!rule.Enabled || !rule.IpOptimization.Enabled || string.IsNullOrWhiteSpace(rule.IpOptimization.PoolKey))
+            if (rule is null ||
+                !rule.Enabled ||
+                rule.IpOptimization is null ||
+                !rule.IpOptimization.Enabled ||
+                string.IsNullOrWhiteSpace(rule.IpOptimization.PoolKey))
             {
                 continue;
             }
@@ -191,11 +195,11 @@ public sealed class EdgeOptManager : IEdgeOptimizer, IDisposable
                 Provider = rule.IpOptimization.Provider,
                 ProbeCname = rule.IpOptimization.ProbeCname,
                 ProbeHost = probeHost,
-                StaticFallbackIps = rule.IpOptimization.StaticFallbackIps,
-                VerifyUpstreamCert = rule.Connection.MirageOptions.VerifyUpstreamCert
+                StaticFallbackIps = rule.IpOptimization.StaticFallbackIps ?? [],
+                VerifyUpstreamCert = rule.Connection?.MirageOptions?.VerifyUpstreamCert ?? true
             });
 
-            if (rule.IpOptimization.Provider == IpOptimizationProvider.CleanDoh && rule.Match.Domains is { Count: > 0 })
+            if (rule.IpOptimization.Provider == IpOptimizationProvider.CleanDoh && rule.Match?.Domains is { Count: > 0 })
             {
                 foreach (var rawDomain in rule.Match.Domains)
                 {

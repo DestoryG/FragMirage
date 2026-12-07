@@ -32,9 +32,9 @@ public sealed class MirageProxyConfigProvider : IProxyConfigProvider, IDisposabl
 
             // Include both Mirage proxy rules and Frag rules so Frag->Mirage fallback works
             // seamlessly in Hosts, LocalProxy, and WinDivert fallback paths.
-            var isMirageProxy = rule.Connection.Engine == ConnectionEngine.Mirage &&
-                                rule.Connection.MirageOptions.Action == MirageAction.Proxy;
-            var isFragFallback = rule.Connection.Engine == ConnectionEngine.Frag;
+            var isMirageProxy = rule.Connection?.Engine == ConnectionEngine.Mirage &&
+                                (rule.Connection.MirageOptions?.Action ?? MirageAction.Proxy) == MirageAction.Proxy;
+            var isFragFallback = rule.Connection?.Engine == ConnectionEngine.Frag;
             if (!isMirageProxy && !isFragFallback)
             {
                 continue;

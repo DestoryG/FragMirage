@@ -57,9 +57,12 @@ public sealed record IpOptimizationConfig
 
 public sealed record ConnectionConfig
 {
+    private FragOptions _fragOptions = new();
+    private MirageOptions _mirageOptions = new();
+
     public ConnectionEngine Engine { get; init; } = ConnectionEngine.Frag;
-    public FragOptions FragOptions { get; init; } = new();
-    public MirageOptions MirageOptions { get; init; } = new();
+    public FragOptions FragOptions { get => _fragOptions; init => _fragOptions = value ?? new(); }
+    public MirageOptions MirageOptions { get => _mirageOptions; init => _mirageOptions = value ?? new(); }
 }
 
 public sealed record FragOptions

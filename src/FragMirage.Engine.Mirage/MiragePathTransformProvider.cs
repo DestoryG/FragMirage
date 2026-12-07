@@ -43,7 +43,7 @@ public sealed class MiragePathTransformProvider : ITransformProvider
         }
 
         var rule = _ruleEngine.GetRuleById(clusterId);
-        var transforms = rule?.Connection.MirageOptions.PathTransforms;
+        var transforms = rule?.Connection?.MirageOptions?.PathTransforms;
         if (rule is null || transforms is null || transforms.Count == 0)
         {
             return;
