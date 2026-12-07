@@ -598,7 +598,7 @@ public sealed class WorkshopAndAntiMitmTests : IDisposable
 
         var rPack = await manager.InstallAsync(new WorkshopInstallRequestDto { PackId = "pack_ehentai_suite" });
         Assert.True(rPack.Success, rPack.ErrorMessage);
-        Assert.Equal(3, rPack.InstalledRuleIds.Count);
+        Assert.Equal(4, rPack.InstalledRuleIds.Count);
 
         // Verify cloudflare_anycast_edge RefCount == 3 (rule_civitai + rule_ehentai_front + rule_exhentai)
         var stateJson = await File.ReadAllBytesAsync(Path.Combine(wsRoot, "state.json"));
