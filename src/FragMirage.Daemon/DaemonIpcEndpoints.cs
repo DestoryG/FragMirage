@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Security.Principal;
 using System.Text.Json;
 using FragMirage.Contracts.Interfaces;
@@ -33,7 +34,7 @@ public static class DaemonIpcEndpoints
                 ActiveConnections = 0,
                 RootCaInstalled = caService.IsRootCaInstalled(),
                 UptimeSeconds = (long)Math.Max(0, (DateTimeOffset.UtcNow - startedAt).TotalSeconds),
-                Version = typeof(DaemonIpcEndpoints).Assembly.GetName().Version?.ToString(3) ?? "1.0.1",
+                Version = GetDaemonDisplayVersion(),
                 Timestamp = DateTimeOffset.UtcNow
             };
 
@@ -576,6 +577,19 @@ public static class DaemonIpcEndpoints
             UpdatedCount = updated,
             UnchangedCount = unchanged
         };
+    }
+
+    private static string GetDaemonDisplayVersion()
+    {
+        var infoVer = typeof(DaemonIpcEndpoints).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVer))
+        {
+            var plusIdx = infoVer.IndexOf('+');
+            return plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
+        }
+
+        return typeof(DaemonIpcEndpoints).Assembly.GetName().Version?.ToString(3) ?? "1.0.1";
     }
 
     private static bool IsElevatedProcess()

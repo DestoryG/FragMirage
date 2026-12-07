@@ -38,6 +38,7 @@ jobs:
             -Configuration Release `
             -Runtime win-x64 `
             -OutputDir "dist\win-x64-self-contained" `
+            -ReleaseVersion "${{ github.ref_name }}" `
             -SelfContained
 
       - name: Package win-x64 (Framework-Dependent)
@@ -46,7 +47,8 @@ jobs:
           .\scripts\publish-win-x64.ps1 `
             -Configuration Release `
             -Runtime win-x64 `
-            -OutputDir "dist\win-x64-framework-dependent"
+            -OutputDir "dist\win-x64-framework-dependent" `
+            -ReleaseVersion "${{ github.ref_name }}"
 
       - name: Assemble Release ZIP archives and SHA-256 checksums
         shell: pwsh

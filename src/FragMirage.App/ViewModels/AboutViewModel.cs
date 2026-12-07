@@ -15,8 +15,8 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
 {
     private readonly GitHubUpdateService _updateService = new();
 
-    [ObservableProperty] private string _currentVersion = $"v{GitHubUpdateService.GetCurrentVersionString()}";
-    [ObservableProperty] private UpdateChannel _selectedChannel = UpdateChannel.Release;
+    [ObservableProperty] private string _currentVersion = FormatDisplayVersion(GitHubUpdateService.GetCurrentVersionString());
+    [ObservableProperty] private UpdateChannel _selectedChannel = GitHubUpdateService.IsNightlyBuild() ? UpdateChannel.Nightly : UpdateChannel.Release;
     [ObservableProperty] private bool _isChecking;
     [ObservableProperty] private string _updateStatusMessage = string.Empty;
     [ObservableProperty] private string _releaseNotes = string.Empty;
@@ -148,6 +148,9 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
             // Ignore shell launch failures
         }
     }
+
+    private static string FormatDisplayVersion(string raw)
+        => raw.Length > 0 && char.IsAsciiDigit(raw[0]) ? $"v{raw}" : raw;
 
     public void Dispose() => _updateService.Dispose();
 }

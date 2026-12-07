@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Text.Json;
 
 namespace FragMirage.App.Services;
@@ -44,9 +45,20 @@ public sealed class GitHubUpdateService : IDisposable
 
     public static string GetCurrentVersionString()
     {
+        var infoVer = typeof(GitHubUpdateService).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVer))
+        {
+            var plusIdx = infoVer.IndexOf('+');
+            return plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
+        }
+
         var ver = typeof(GitHubUpdateService).Assembly.GetName().Version;
         return ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.0.1";
     }
+
+    public static bool IsNightlyBuild(string? version = null)
+        => (version ?? GetCurrentVersionString()).StartsWith("nightly-", StringComparison.OrdinalIgnoreCase);
 
     public async Task<GitHubUpdateCheckResult> CheckForUpdatesAsync(
         UpdateChannel channel,
@@ -87,8 +99,18 @@ public sealed class GitHubUpdateService : IDisposable
             bool hasUpdate;
             if (channel == UpdateChannel.Nightly)
             {
-                // Nightly is a rolling pre-release; always surface its build tag/title for download
-                hasUpdate = !string.IsNullOrWhiteSpace(tag);
+                // Compare nightly-<sha> against GitHub Nightly title "FragMirage Nightly (<sha>)"
+                if (IsNightlyBuild(current))
+                {
+                    var localSha = current["nightly-".Length..].Trim();
+                    hasUpdate = !string.IsNullOrWhiteSpace(tag) &&
+                                (string.IsNullOrWhiteSpace(localSha) ||
+                                 !name.Contains(localSha, StringComparison.OrdinalIgnoreCase));
+                }
+                else
+                {
+                    hasUpdate = !string.IsNullOrWhiteSpace(tag);
+                }
             }
             else
             {
