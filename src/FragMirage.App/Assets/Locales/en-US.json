@@ -47,6 +47,8 @@
   "Rules_QuicLabel": "  |  QUIC: ",
   "Rules_StatusEnabled": "Enabled",
   "Rules_StatusDisabled": "Disabled",
+  "Rules_StatusConflictPrefix": "Conflicts with ",
+  "Rules_StatusConflictSuffix": "",
   "Rules_Close": "Close",
   "Rules_NewRuleHeader": "Create New Rule",
   "Rules_QuickTemplates": "Quick Templates",

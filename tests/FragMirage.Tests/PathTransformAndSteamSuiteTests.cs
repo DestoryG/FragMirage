@@ -375,15 +375,21 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
         });
         await manager.ReloadAsync();
 
-        // Builtin rule_0001 is automatically superseded by Workshop rule_steam_community
-        Assert.Null(manager.GetRuleById("rule_0001"));
+        // Builtin rule_0001 stays visible (NOT hidden), greyed out (Enabled=false), and annotated with ConflictWith
+        var shadowed = manager.GetRuleById("rule_0001");
+        Assert.NotNull(shadowed);
+        Assert.False(shadowed!.Enabled);
+        Assert.Equal("Workshop Steam Community", shadowed.ConflictWith);
         Assert.True(manager.TryMatchDomain("steamcommunity.com", out var matched));
         Assert.Equal("rule_steam_community", matched!.Id);
 
-        // Removing the Workshop rule restores builtin rule_0001 automatically
+        // Removing the Workshop rule restores builtin rule_0001 automatically (Enabled=true, ConflictWith=null)
         File.Delete(wsPath);
         await manager.ReloadAsync();
-        Assert.NotNull(manager.GetRuleById("rule_0001"));
+        var restoredRule = manager.GetRuleById("rule_0001");
+        Assert.NotNull(restoredRule);
+        Assert.True(restoredRule!.Enabled);
+        Assert.Null(restoredRule.ConflictWith);
         Assert.True(manager.TryMatchDomain("steamcommunity.com", out var restored));
         Assert.Equal("rule_0001", restored!.Id);
     }

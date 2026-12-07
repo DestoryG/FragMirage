@@ -15,6 +15,7 @@ public sealed record RuleDocument
     public int Priority { get; init; } = 100;
     public bool Enabled { get; init; } = true;
     public string? MutexGroup { get; init; }
+    public string? ConflictWith { get; init; }
     public RuleMetadata Metadata { get; init; } = new();
     public RuleDependencies? Dependencies { get; init; }
     public RuleMatch Match { get; init; } = new();

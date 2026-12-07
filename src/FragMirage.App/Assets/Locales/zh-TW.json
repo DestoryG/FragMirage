@@ -50,6 +50,8 @@
   "Rules_QuicLabel": "  |  QUIC: ",
   "Rules_StatusEnabled": "已啟用",
   "Rules_StatusDisabled": "未啟用",
+  "Rules_StatusConflictPrefix": "與 ",
+  "Rules_StatusConflictSuffix": " 衝突",
   "Rules_Close": "關閉",
   "Rules_NewRuleHeader": "新增自訂規則",
   "Rules_QuickTemplates": "快捷預設範本",

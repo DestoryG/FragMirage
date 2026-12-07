@@ -192,57 +192,84 @@ public sealed class RulesManager : IRuleEngine, IDisposable
         }
         await LoadDirectoryIntoMapAsync(_options.UserDirectory, userById, cancellationToken).ConfigureAwait(false);
 
-        // Collect all domains covered by installed Workshop rules so conflicting builtin seed rules
-        // (e.g. builtin rule_0001 Steam vs Workshop rule_steam_store/community) are automatically superseded
-        // unless the user explicitly created a user override for the builtin rule.
-        var workshopDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var wsRule in workshopById.Values)
-        {
-            if (wsRule.Match?.Domains is null)
-            {
-                continue;
-            }
-
-            foreach (var rawDomain in wsRule.Match.Domains)
-            {
-                var normalized = NormalizeDomainToken(rawDomain);
-                if (!string.IsNullOrEmpty(normalized))
-                {
-                    workshopDomains.Add(normalized);
-                }
-            }
-        }
-
         var mergedById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
         var layerById = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var (id, builtinRule) in builtinById)
         {
-            if (!userById.ContainsKey(id) &&
-                workshopDomains.Count > 0 &&
-                builtinRule.Match?.Domains is { Count: > 0 } &&
-                workshopDomains.Contains(NormalizeDomainToken(builtinRule.Match.Domains[0])))
-            {
-                continue;
-            }
-
-            mergedById[id] = builtinRule;
+            mergedById[id] = builtinRule with { ConflictWith = null };
             layerById[id] = 1;
         }
 
         foreach (var (id, wsRule) in workshopById)
         {
-            mergedById[id] = wsRule;
+            mergedById[id] = wsRule with { ConflictWith = null };
             layerById[id] = 2;
         }
 
         foreach (var (id, userRule) in userById)
         {
-            mergedById[id] = userRule;
+            mergedById[id] = userRule with { ConflictWith = null };
             layerById[id] = 3;
         }
 
-        var sortedRules = mergedById.Values
+        // Order precedence: User/Workshop rules ahead of uncustomized Builtin seed rules,
+        // then Priority DESC, then layer DESC (user > workshop > builtin), then Id ASC.
+        var ordered = mergedById.Values
+            .OrderByDescending(r => layerById.GetValueOrDefault(r.Id, 0) >= 2 ? 1 : 0)
+            .ThenByDescending(static r => r.Priority)
+            .ThenByDescending(r => layerById.GetValueOrDefault(r.Id, 0))
+            .ThenBy(static r => r.Id, StringComparer.Ordinal)
+            .ToArray();
+
+        // Detect domain conflicts across enabled rules: keep lower-precedence conflicting rules visible
+        // in the snapshot, but mark them disabled and annotate ConflictWith = winning rule's title.
+        var claimedDomains = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
+        var resolvedRules = new RuleDocument[ordered.Length];
+
+        for (var i = 0; i < ordered.Length; i++)
+        {
+            var rule = ordered[i];
+            if (!rule.Enabled || rule.Match?.Domains is not { Count: > 0 })
+            {
+                resolvedRules[i] = rule;
+                continue;
+            }
+
+            var primaryDomain = NormalizeDomainToken(rule.Match.Domains[0]);
+            RuleDocument? conflictWinner = null;
+            if (!string.IsNullOrEmpty(primaryDomain) && claimedDomains.TryGetValue(primaryDomain, out var existingWinner))
+            {
+                conflictWinner = existingWinner;
+            }
+
+            if (conflictWinner is not null)
+            {
+                var winnerLabel = !string.IsNullOrWhiteSpace(conflictWinner.Metadata?.Title)
+                    ? conflictWinner.Metadata.Title
+                    : conflictWinner.Id;
+                resolvedRules[i] = rule with
+                {
+                    Enabled = false,
+                    ConflictWith = winnerLabel
+                };
+            }
+            else
+            {
+                resolvedRules[i] = rule;
+                foreach (var rawDomain in rule.Match.Domains)
+                {
+                    var normalized = NormalizeDomainToken(rawDomain);
+                    if (!string.IsNullOrEmpty(normalized))
+                    {
+                        claimedDomains.TryAdd(normalized, rule);
+                    }
+                }
+            }
+        }
+
+        // Present in UI ordered by Priority DESC, Enabled DESC, Id ASC
+        var sortedRules = resolvedRules
             .OrderByDescending(static r => r.Priority)
             .ThenByDescending(r => layerById.GetValueOrDefault(r.Id, 0))
             .ThenBy(static r => r.Id, StringComparer.Ordinal)
