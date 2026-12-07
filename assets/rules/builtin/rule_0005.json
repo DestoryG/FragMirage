@@ -4,17 +4,16 @@
   "priority": 95,
   "enabled": true,
   "metadata": {
-    "title": "Cloudflare Developer Portal & npm Registry (Cloudflare Anycast)",
+    "title": "npm Registry (Cloudflare Anycast)",
     "tags": ["developer", "cloudflare", "npm"],
     "author": "builtin",
-    "updatedAt": "2026-12-05T00:00:00Z"
+    "updatedAt": "2026-12-07T00:00:00Z"
   },
   "match": {
     "domains": [
-      "dash.cloudflare.com",
-      "developers.cloudflare.com",
       "registry.npmjs.org",
-      "www.npmjs.com"
+      "www.npmjs.com",
+      "npmjs.com"
     ],
     "processes": []
   },
@@ -23,20 +22,20 @@
     "enabled": true,
     "provider": "cidr_anycast",
     "poolKey": "cloudflare_anycast_edge",
-    "probeCname": "developers.cloudflare.com",
+    "probeCname": "registry.npmjs.org",
     "staticFallbackIps": []
   },
   "connection": {
-    "engine": "mirage",
+    "engine": "frag",
     "fragOptions": {
       "mode": "manual",
-      "lockedStrategy": "L1_TlsRecordSplit",
+      "lockedStrategy": "L3_TcpDisorderSni",
       "fakePacketMode": "badsum",
-      "fallbackToMirage": true
+      "fallbackToMirage": false
     },
     "mirageOptions": {
       "sniOverride": "",
-      "allowedCertDomains": ["*.cloudflare.com", "*.npmjs.org", "*.npmjs.com"],
+      "allowedCertDomains": ["*.npmjs.org", "*.npmjs.com", "npmjs.com"],
       "verifyUpstreamCert": true
     }
   }
