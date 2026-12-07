@@ -258,7 +258,15 @@ public sealed class EdgeOptManager : IEdgeOptimizer, IDisposable
 
         if (_cleanDohDomainCache.TryGetValue(host, out var cached) && cached.Length > 0)
         {
-            return cached[0];
+            foreach (var ip in cached)
+            {
+                if (!state.IsDemoted(ip, now))
+                {
+                    return ip;
+                }
+            }
+
+            return state.GetBestIp(now) ?? cached[0];
         }
 
         TriggerBackgroundCleanDohResolve(host);
@@ -803,6 +811,9 @@ public sealed class EdgeOptManager : IEdgeOptimizer, IDisposable
         {
             _demotedUntil[ip.ToString()] = until;
         }
+
+        public bool IsDemoted(IPAddress ip, DateTimeOffset now)
+            => _demotedUntil.TryGetValue(ip.ToString(), out var until) && until > now;
 
         public IPAddress? GetBestIp(DateTimeOffset now)
         {

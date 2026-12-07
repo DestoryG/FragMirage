@@ -525,6 +525,18 @@ public sealed class WinDivertInterceptor : ITransparentInterceptor, IDisposable
             }
             else
             {
+                IPAddress? demotedIp = null;
+                if (isPureSyn &&
+                    !string.IsNullOrWhiteSpace(rule.IpOptimization.PoolKey) &&
+                    _natTable.TryGetByClientPort(clientPort, out var prevSession) &&
+                    prevSession.OriginalFakeIp == dstIp &&
+                    prevSession.OriginalDstPort == dstPort &&
+                    prevSession.TargetIp != 0)
+                {
+                    demotedIp = new IPAddress(BinaryPrimitives.ReverseEndianness(prevSession.TargetIp));
+                    _edgeOptimizer.ReportFailure(rule.IpOptimization.PoolKey, demotedIp);
+                }
+
                 var bestIp = !string.IsNullOrWhiteSpace(rule.IpOptimization.PoolKey)
                     ? (_edgeOptimizer.GetBestIpForDomain(rule.IpOptimization.PoolKey, mapping.Domain) ??
                        _edgeOptimizer.GetBestIp(rule.IpOptimization.PoolKey))
@@ -533,6 +545,18 @@ public sealed class WinDivertInterceptor : ITransparentInterceptor, IDisposable
                 if (bestIp is null)
                 {
                     return false;
+                }
+
+                if (demotedIp is not null)
+                {
+                    _telemetrySink?.Publish(new TelemetryEventDto
+                    {
+                        Kind = TelemetryEventKind.Log,
+                        Domain = mapping.Domain,
+                        RuleId = rule.Id,
+                        Engine = rule.Connection.Engine,
+                        Message = $"TCP SYN retry failover: demoted unreachable {demotedIp} -> switched to {bestIp}"
+                    });
                 }
 
                 targetIp = FakeIpTable.ToHostOrderUInt32(bestIp);
