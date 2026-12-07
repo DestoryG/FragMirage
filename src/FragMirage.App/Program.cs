@@ -9,8 +9,19 @@ public static class Program
         => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
-            .UsePlatformDetect()
+    {
+        var builder = AppBuilder.Configure<App>();
+#if AVALONIA_WIN_ONLY
+        builder = builder.UseWin32().UseSkia();
+#elif AVALONIA_LINUX_ONLY
+        builder = builder.UseX11().UseSkia();
+#elif AVALONIA_OSX_ONLY
+        builder = builder.UseAvaloniaNative().UseSkia();
+#else
+        builder = builder.UsePlatformDetect();
+#endif
+        return builder
             .WithInterFont()
             .LogToTrace();
+    }
 }
