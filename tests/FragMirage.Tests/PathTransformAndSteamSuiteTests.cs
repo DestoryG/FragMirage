@@ -331,6 +331,64 @@ public sealed class PathTransformAndSteamSuiteTests : IDisposable
     }
 
     [Fact]
+    public async Task RulesManager_WorkshopRuleAutomaticallySupersedesConflictingBuiltinRule()
+    {
+        var builtinDir = Path.Combine(_tempDir, "conflict", "builtin");
+        var workshopDir = Path.Combine(_tempDir, "conflict", "workshop");
+        var userDir = Path.Combine(_tempDir, "conflict", "user");
+        Directory.CreateDirectory(builtinDir);
+        Directory.CreateDirectory(workshopDir);
+
+        var builtinSteam = new RuleDocument
+        {
+            Id = "rule_0001",
+            Priority = 100,
+            Enabled = true,
+            Metadata = new RuleMetadata { Title = "Builtin Steam" },
+            Match = new RuleMatch { Domains = ["steamcommunity.com", "store.steampowered.com"] },
+            Connection = new ConnectionConfig { Engine = ConnectionEngine.Mirage }
+        };
+        var workshopSteam = new RuleDocument
+        {
+            Id = "rule_steam_community",
+            Priority = 100,
+            Enabled = true,
+            MutexGroup = "steam_community",
+            Metadata = new RuleMetadata { Title = "Workshop Steam Community", Author = "workshop" },
+            Match = new RuleMatch { Domains = ["steamcommunity.com", "www.steamcommunity.com"] },
+            Connection = new ConnectionConfig { Engine = ConnectionEngine.Mirage }
+        };
+
+        await File.WriteAllBytesAsync(
+            Path.Combine(builtinDir, "rule_0001.json"),
+            JsonSerializer.SerializeToUtf8Bytes(builtinSteam, FragMirageJsonContext.Default.RuleDocument));
+        var wsPath = Path.Combine(workshopDir, "rule_steam_community.json");
+        await File.WriteAllBytesAsync(
+            wsPath,
+            JsonSerializer.SerializeToUtf8Bytes(workshopSteam, FragMirageJsonContext.Default.RuleDocument));
+
+        var manager = new RulesManager(new RulesManagerOptions
+        {
+            BuiltinDirectory = builtinDir,
+            WorkshopDirectory = workshopDir,
+            UserDirectory = userDir
+        });
+        await manager.ReloadAsync();
+
+        // Builtin rule_0001 is automatically superseded by Workshop rule_steam_community
+        Assert.Null(manager.GetRuleById("rule_0001"));
+        Assert.True(manager.TryMatchDomain("steamcommunity.com", out var matched));
+        Assert.Equal("rule_steam_community", matched!.Id);
+
+        // Removing the Workshop rule restores builtin rule_0001 automatically
+        File.Delete(wsPath);
+        await manager.ReloadAsync();
+        Assert.NotNull(manager.GetRuleById("rule_0001"));
+        Assert.True(manager.TryMatchDomain("steamcommunity.com", out var restored));
+        Assert.Equal("rule_0001", restored!.Id);
+    }
+
+    [Fact]
     public async Task SteamCommunitySuite_ValidatesAndInstallsCleanlyViaWorkshopManager()
     {
         var repoRoot = FindCommunityRulesRepoRoot();

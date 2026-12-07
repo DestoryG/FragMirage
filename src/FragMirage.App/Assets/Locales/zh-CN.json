@@ -45,6 +45,8 @@
   "Rules_EngineLabel": "引擎: ",
   "Rules_PriorityLabel": "  |  优先级: ",
   "Rules_QuicLabel": "  |  QUIC: ",
+  "Rules_StatusEnabled": "已启用",
+  "Rules_StatusDisabled": "未启用",
   "Rules_Close": "关闭",
   "Rules_NewRuleHeader": "新建自定义规则",
   "Rules_QuickTemplates": "快捷预设模板",

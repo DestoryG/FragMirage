@@ -181,17 +181,70 @@ public sealed class RulesManager : IRuleEngine, IDisposable
 
     private async Task<RuleSnapshot> ReloadCoreAsync(CancellationToken cancellationToken)
     {
-        var mergedById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
+        var builtinById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
+        var workshopById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
+        var userById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
 
-        await LoadDirectoryIntoMapAsync(_options.BuiltinDirectory, mergedById, cancellationToken).ConfigureAwait(false);
+        await LoadDirectoryIntoMapAsync(_options.BuiltinDirectory, builtinById, cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(_options.WorkshopDirectory))
         {
-            await LoadDirectoryIntoMapAsync(_options.WorkshopDirectory, mergedById, cancellationToken).ConfigureAwait(false);
+            await LoadDirectoryIntoMapAsync(_options.WorkshopDirectory, workshopById, cancellationToken).ConfigureAwait(false);
         }
-        await LoadDirectoryIntoMapAsync(_options.UserDirectory, mergedById, cancellationToken).ConfigureAwait(false);
+        await LoadDirectoryIntoMapAsync(_options.UserDirectory, userById, cancellationToken).ConfigureAwait(false);
+
+        // Collect all domains covered by installed Workshop rules so conflicting builtin seed rules
+        // (e.g. builtin rule_0001 Steam vs Workshop rule_steam_store/community) are automatically superseded
+        // unless the user explicitly created a user override for the builtin rule.
+        var workshopDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var wsRule in workshopById.Values)
+        {
+            if (wsRule.Match?.Domains is null)
+            {
+                continue;
+            }
+
+            foreach (var rawDomain in wsRule.Match.Domains)
+            {
+                var normalized = NormalizeDomainToken(rawDomain);
+                if (!string.IsNullOrEmpty(normalized))
+                {
+                    workshopDomains.Add(normalized);
+                }
+            }
+        }
+
+        var mergedById = new Dictionary<string, RuleDocument>(StringComparer.OrdinalIgnoreCase);
+        var layerById = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (id, builtinRule) in builtinById)
+        {
+            if (!userById.ContainsKey(id) &&
+                workshopDomains.Count > 0 &&
+                builtinRule.Match?.Domains is { Count: > 0 } &&
+                workshopDomains.Contains(NormalizeDomainToken(builtinRule.Match.Domains[0])))
+            {
+                continue;
+            }
+
+            mergedById[id] = builtinRule;
+            layerById[id] = 1;
+        }
+
+        foreach (var (id, wsRule) in workshopById)
+        {
+            mergedById[id] = wsRule;
+            layerById[id] = 2;
+        }
+
+        foreach (var (id, userRule) in userById)
+        {
+            mergedById[id] = userRule;
+            layerById[id] = 3;
+        }
 
         var sortedRules = mergedById.Values
             .OrderByDescending(static r => r.Priority)
+            .ThenByDescending(r => layerById.GetValueOrDefault(r.Id, 0))
             .ThenBy(static r => r.Id, StringComparer.Ordinal)
             .ToArray();
 
@@ -202,6 +255,17 @@ public sealed class RulesManager : IRuleEngine, IDisposable
 
         Interlocked.Exchange(ref _currentSnapshot, nextSnapshot);
         return nextSnapshot;
+    }
+
+    private static string NormalizeDomainToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var trimmed = raw.Trim().TrimEnd('.').ToLowerInvariant();
+        return trimmed.StartsWith("full:", StringComparison.Ordinal) ? trimmed[5..] : trimmed;
     }
 
     private async Task<Dictionary<string, IReadOnlyList<string>>?> ResolveGeositePatternsAsync(

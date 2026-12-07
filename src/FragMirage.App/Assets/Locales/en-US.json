@@ -45,6 +45,8 @@
   "Rules_EngineLabel": "Engine: ",
   "Rules_PriorityLabel": "  |  Priority: ",
   "Rules_QuicLabel": "  |  QUIC: ",
+  "Rules_StatusEnabled": "Enabled",
+  "Rules_StatusDisabled": "Disabled",
   "Rules_Close": "Close",
   "Rules_NewRuleHeader": "Create New Rule",
   "Rules_QuickTemplates": "Quick Templates",
